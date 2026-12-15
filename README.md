@@ -1,2 +1,169 @@
-# YouTube-clone
-An interactive assignment from my funny tutor 
+# NeoTube
+
+A video-streaming web app built with **React 19 + Vite**, styled in **neubrutalism × skeuomorphism**: thick black outlines and hard offset shadows, combined with physical-feeling keycaps, bezels, screws, LCD read-outs and a rotary volume knob.
+
+It started as a plain HTML/CSS/JS exercise ([DevHamzz/YouTube-clone](https://github.com/DevHamzz/YouTube-clone)) and was rebuilt as a full single-page app. It plays **real YouTube videos** through the official `<iframe>` embed and loads feeds, search, channels and comments from the **YouTube Data API v3**, with caching and debouncing so the free daily quota lasts.
+
+> NeoTube is an independent learning project. It is not affiliated with or endorsed by YouTube or Google.
+
+---
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env        # then paste your key into .env
+npm run dev                 # http://localhost:5173
+```
+
+`.env`:
+
+```env
+VITE_YOUTUBE_API_KEY=your_key_here
+VITE_YOUTUBE_REGION=NG      # region for "most popular" charts (ISO 3166-1 alpha-2)
+```
+
+Restart `npm run dev` after editing `.env`; Vite only reads it at start-up.
+
+**No key?** The app still works in **demo mode** with its built-in catalogue (51 videos, 24 channels, 10 Shorts) and a notice explains how to switch on live data. The same fallback kicks in automatically if the key is rejected or the daily quota runs out.
+
+### Scripts
+
+| Command           | What it does                         |
+| ----------------- | ------------------------------------ |
+| `npm run dev`     | Dev server with hot reload           |
+| `npm run build`   | Production build into `dist/`        |
+| `npm run preview` | Serve the production build locally   |
+
+---
+
+## Getting a YouTube Data API key
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create (or pick) a project.
+2. **APIs & Services → Library →** search for **YouTube Data API v3 → Enable**.
+3. **APIs & Services → Credentials → Create credentials → API key.**
+4. Paste it into `.env` as `VITE_YOUTUBE_API_KEY`.
+
+### Protect your key (important)
+
+Vite inlines `VITE_*` variables into the JavaScript bundle, so **anyone who opens your site can read the key**. That is normal for browser-side YouTube keys, but you must lock it down:
+
+- In **Credentials → your key → Application restrictions**, choose **Websites (HTTP referrers)** and add `http://localhost:5173/*` plus your production domain (e.g. `https://yourapp.vercel.app/*`).
+- Under **API restrictions**, choose **Restrict key → YouTube Data API v3** only.
+- `.env` is listed in `.gitignore`; never commit it, never paste the key into issues/chats/screenshots. If a key is ever exposed, **delete it and create a new one**.
+- `dist/` also contains the key after a build, so it is git-ignored too. Don't zip and share it.
+
+---
+
+## How the free quota is protected
+
+YouTube gives each project **10,000 units/day** (reset at midnight Pacific Time). A `search` call costs **100 units**; almost everything else costs **1**. NeoTube is built around that:
+
+| Technique | What it does |
+| --- | --- |
+| **Response cache** (`src/api/cache.js`) | Every API response is cached in memory *and* `localStorage` with a per-endpoint TTL: feeds 30 min, search 60 min, videos 60 min, uploads 30 min, comments 15 min, channels 24 h. A fresh cache hit costs **0 units**, even after a page reload. |
+| **In-flight de-duplication** | Identical simultaneous requests share one network call. |
+| **Debouncing** | Search results, filter tabs and category chips only fetch once you stop changing them (250–350 ms). Rapid double submits of the same query are ignored. |
+| **No search-as-you-type** | Suggestions come from local history and already-loaded titles, so typing never calls the API. |
+| **Cheap endpoints first** | The home feed uses the *most popular* chart (1 unit). "Up next" uses a channel's uploads playlist plus the cached chart (≈2 units) instead of search (100). |
+| **Explicit paging for searches** | Chart feeds auto-load on scroll; search feeds use a "Load more" button so you never burn 100 units by scrolling. |
+| **Quota meter** (`src/api/quota.js`) | Estimates today's usage (shown in the account menu) and, when Google answers `quotaExceeded`, stops calling the API until the next Pacific day. |
+| **Stale-on-error** | If the network or API fails, an expired cached response is served instead of an error. |
+| **Graceful fallback** | No key, bad key or exhausted quota → the demo catalogue with an explanatory notice. |
+
+Rough costs: opening the home page ≈ 2 units · opening a video ≈ 4 units · clicking a search-based category chip or running a search = 100 units (then free for an hour). That's about **100 fresh searches per day**.
+
+---
+
+## Features
+
+- **Home** with 18 category chips, skeleton loading, infinite scroll
+- **Watch page**: real YouTube playback via the official embed, theater mode, autoplay-next, like/dislike, subscribe, save to Watch later, share (copy link), expandable description, real comments (plus your own comments and replies)
+- **Search** with filters (All / Videos / Channels / Live), channel cards, "Load more", recent-search history
+- **Channel pages** with banner, Home / Videos / About tabs, sorting, uploads paging
+- **Trending** tabs (Now, Music, Movies, News, Live, Podcasts), **Subscriptions** feed, **Library**, **History**, **Watch later**, **Liked videos**
+- **Shorts**: a vertical, snap-scrolling feed inside a physical phone frame (demo content; the Data API has no Shorts feed)
+- Night mode, collapsible sidebar, mobile bottom-nav, notifications panel, toasts
+- Everything you do (subscriptions, likes, history, theme) persists in `localStorage`
+- Demo player (for the built-in catalogue): scrubber, LCD time read-out, rotary volume knob, playback speed, fullscreen, on-screen display
+
+### Keyboard shortcuts
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| `/` | Focus search | `f` | Fullscreen (demo player) |
+| `k` / `Space` | Play / pause (demo player) | `m` | Mute (demo player) |
+| `j` / `l` | Back / forward 10 s | `t` | Theater mode |
+| `←` / `→` | Back / forward 5 s | `0`–`9` | Jump to 0–90 % |
+
+(The embedded YouTube player has its own shortcuts, which apply once it has focus.)
+
+---
+
+## Design system
+
+Colours (used wherever a project colour isn't specified): **deep red `#B3171F`**, **deep yellow `#E3A400`**, **deep black `#0B0B10`**, **deep blue `#12388F`**, **dark green `#0F5A3A`**, on warm cream "paper" (light) or deep navy (night).
+
+- **Neubrutalism**: 3 px black borders, hard offset shadows with no blur, flat saturated colour, heavy Space Grotesk type, stark layouts, yellow highlighter underlines.
+- **Skeuomorphism**: glossy bevelled keycaps that physically depress, brushed-metal control panels, glass reflections over screens, screws on bezels, recessed input wells, LED indicators, a green LCD, LED-segment quota gauge, a metal rotary knob and lever-style switches.
+
+All tokens live in `src/styles/tokens.css`.
+
+---
+
+## Project structure
+
+```
+src/
+├─ api/            YouTube Data API layer
+│  ├─ config.js      env vars (key, region)
+│  ├─ client.js      fetch wrapper: cache, de-dupe, quota, errors
+│  ├─ cache.js       memory + localStorage cache with TTL and pruning
+│  ├─ quota.js       daily unit counter + "blocked" flag
+│  ├─ normalize.js   API items → app video/channel/comment shapes
+│  ├─ service.js     fetchPopular, searchAll, fetchChannel, fetchUploads, fetchComments…
+│  └─ hooks.js       usePaged, useAsync, useVideo
+├─ data/           demo catalogue + runtime registry of fetched videos/channels
+├─ components/     Header, Sidebar, VideoCard/Row, Player, YouTubePlayer, Comments, Knob…
+├─ pages/          Home, Watch, Results, Channel, Shorts, Trending, Library…
+├─ store/          reducer-based global state (persisted) + toast provider
+├─ styles/         tokens, base, layout, video, watch, pages, youtube CSS
+└─ utils/          formatting, hooks, seeded random
+```
+
+---
+
+## Deploying
+
+Any static host works (Vercel, Netlify, Cloudflare Pages, GitHub Pages).
+
+1. Set `VITE_YOUTUBE_API_KEY` (and optionally `VITE_YOUTUBE_REGION`) in the host's environment-variable settings. Don't commit `.env`.
+2. Build command `npm run build`, output directory `dist`.
+3. Add your production domain to the key's HTTP-referrer restrictions.
+4. Single-page-app routing: configure a fallback to `index.html` (Vercel/Netlify/Cloudflare Pages do this with a rewrite rule). For GitHub Pages sub-paths, build with `vite build --base=/your-repo/`.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause / fix |
+| --- | --- |
+| "Demo mode" notice | `VITE_YOUTUBE_API_KEY` is empty or malformed. Edit `.env` and restart the dev server. |
+| "YouTube rejected the API key" · `keyInvalid` | Key is wrong or deleted. Create a new one. |
+| · `accessNotConfigured` / `SERVICE_DISABLED` | Enable **YouTube Data API v3** for the key's project. |
+| · `ipRefererBlocked` / `API_KEY_HTTP_REFERRER_BLOCKED` | Add your origin (e.g. `http://localhost:5173/*`) to the key's referrer restrictions. |
+| "Daily YouTube quota used up" | You've spent the 10,000 units. It resets at midnight Pacific Time (about 08:00 in Lagos). Request more quota in the Cloud Console if needed. |
+| Video shows "Video unavailable" inside the player | The owner disabled embedding, or it's region/age-restricted. Use **Open on YouTube**. |
+| Comments say "turned off" | The uploader disabled comments (API reason `commentsDisabled`). |
+| Subscriber count shows "Subscribers hidden" | The channel hides it; the API respects that. |
+
+To reset local data (cache, quota counter, history…), clear this site's storage in your browser's dev tools.
+
+---
+
+## Notes & limitations
+
+- The Data API doesn't expose a "related videos" feed (removed in 2023), a Shorts feed, or verification badges, so those are approximated or demo-only.
+- Likes, subscriptions and comments you post are stored locally, not on YouTube. Writing to YouTube would need OAuth.
+- Demo-catalogue videos stream open-licence sample clips (Blender Foundation films from Google's sample bucket) as stand-ins.
+- Use of YouTube data is subject to the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service).

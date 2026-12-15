@@ -1,0 +1,111 @@
+import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
+
+const KEY = 'neotube:v1'
+
+const DEFAULTS = {
+  theme: 'light',
+  collapsed: false,
+  autoplay: true,
+  subs: ['codeme', 'lagosreel', 'afrobeatsnow', 'noorreminders', 'skitfactory'],
+  liked: [],
+  disliked: [],
+  watchLater: [],
+  history: [],
+  hidden: [],
+  searches: [],
+  comments: {},
+  replies: {},
+  commentLikes: {},
+  readNotifs: [],
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY)
+    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS
+  } catch {
+    return DEFAULTS
+  }
+}
+
+const flip = (arr, id) => (arr.includes(id) ? arr.filter((x) => x !== id) : [id, ...arr])
+
+function reducer(s, a) {
+  switch (a.type) {
+    case 'theme':
+      return { ...s, theme: s.theme === 'light' ? 'night' : 'light' }
+    case 'collapsed':
+      return { ...s, collapsed: !s.collapsed }
+    case 'autoplay':
+      return { ...s, autoplay: a.value ?? !s.autoplay }
+    case 'sub':
+      return {
+        ...s,
+        subs: s.subs.includes(a.id) ? s.subs.filter((x) => x !== a.id) : [...s.subs, a.id],
+      }
+    case 'like':
+      return { ...s, liked: flip(s.liked, a.id), disliked: s.disliked.filter((x) => x !== a.id) }
+    case 'dislike':
+      return { ...s, disliked: flip(s.disliked, a.id), liked: s.liked.filter((x) => x !== a.id) }
+    case 'later':
+      return { ...s, watchLater: flip(s.watchLater, a.id) }
+    case 'watched':
+      return { ...s, history: [a.id, ...s.history.filter((x) => x !== a.id)].slice(0, 200) }
+    case 'unwatch':
+      return { ...s, history: s.history.filter((x) => x !== a.id) }
+    case 'clearHistory':
+      return { ...s, history: [] }
+    case 'hide':
+      return s.hidden.includes(a.id) ? s : { ...s, hidden: [...s.hidden, a.id] }
+    case 'search':
+      return {
+        ...s,
+        searches: [a.q, ...s.searches.filter((x) => x.toLowerCase() !== a.q.toLowerCase())].slice(0, 8),
+      }
+    case 'removeSearch':
+      return { ...s, searches: s.searches.filter((x) => x !== a.q) }
+    case 'clearSearches':
+      return { ...s, searches: [] }
+    case 'comment':
+      return {
+        ...s,
+        comments: { ...s.comments, [a.videoId]: [a.comment, ...(s.comments[a.videoId] || [])] },
+      }
+    case 'reply':
+      return {
+        ...s,
+        replies: { ...s.replies, [a.parentId]: [...(s.replies[a.parentId] || []), a.reply] },
+      }
+    case 'commentLike':
+      return { ...s, commentLikes: { ...s.commentLikes, [a.id]: !s.commentLikes[a.id] } }
+    case 'readNotif':
+      return s.readNotifs.includes(a.id) ? s : { ...s, readNotifs: [...s.readNotifs, a.id] }
+    case 'readAllNotifs':
+      return { ...s, readNotifs: a.ids }
+    default:
+      return s
+  }
+}
+
+const Ctx = createContext(null)
+
+export function StoreProvider({ children }) {
+  const [state, dispatch] = useReducer(reducer, undefined, load)
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', state.theme)
+  }, [state.theme])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state))
+    } catch {
+      /* storage unavailable — ignore */
+    }
+  }, [state])
+
+  const value = useMemo(() => ({ state, dispatch }), [state])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export const useStore = () => useContext(Ctx)

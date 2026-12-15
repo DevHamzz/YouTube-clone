@@ -1,0 +1,81 @@
+/* ───────────────────────────────────────────────────────────
+   NeoTube design tokens
+   Palette: deep red · deep yellow · deep black · deep blue · dark green
+   ─────────────────────────────────────────────────────────── */
+:root {
+  --red: #b3171f;
+  --red-hi: #d8313a;
+  --red-lo: #7c0e14;
+  --yellow: #e3a400;
+  --yellow-hi: #ffc62e;
+  --yellow-lo: #b07c00;
+  --black: #0b0b10;
+  --blue: #12388f;
+  --blue-hi: #2c5ccb;
+  --blue-lo: #0a2263;
+  --green: #0f5a3a;
+  --green-hi: #1e8a5c;
+  --green-lo: #083a25;
+  --cream: #fff6e0;
+
+  /* Surfaces (light "paper" theme) */
+  --bg: #f2ebda;
+  --surface: #fbf6e8;
+  --surface-2: #e8dec2;
+  --well: #e2d7b8;
+  --ink: #0b0b10;
+  --ink-soft: #35354a;
+  --ink-mute: #5d5d72;
+  --border: #0b0b10;
+  --shadow-color: #0b0b10;
+  --hl: rgba(255, 255, 255, 0.6);
+
+  --cap-paper-hi: #fffdf5;
+  --cap-paper: #fbf6e8;
+  --cap-paper-lo: #e1d6b9;
+
+  --header-a: var(--yellow-hi);
+  --header-b: var(--yellow);
+  --header-c: var(--yellow-lo);
+
+  /* Shape */
+  --bw: 3px;
+  --r: 12px;
+  --sh-1: 3px 3px 0 var(--shadow-color);
+  --sh-2: 5px 5px 0 var(--shadow-color);
+  --sh-3: 8px 8px 0 var(--shadow-color);
+
+  /* Layout */
+  --header-h: 72px;
+  --sidebar-w: 256px;
+  --sidebar-w-mini: 92px;
+
+  /* Type */
+  --font: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Paper grain */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Night theme: deep blue-black paper, same hard shadows. */
+[data-theme='night'] {
+  --bg: #0c0f22;
+  --surface: #171b38;
+  --surface-2: #20264d;
+  --well: #0a0c1b;
+  --ink: #f4edda;
+  --ink-soft: #d3ccb8;
+  --ink-mute: #a09db3;
+  --border: #000000;
+  --shadow-color: #000000;
+  --hl: rgba(255, 255, 255, 0.1);
+
+  --cap-paper-hi: #3b4488;
+  --cap-paper: #2b3268;
+  --cap-paper-lo: #1d224a;
+
+  --header-a: var(--blue-hi);
+  --header-b: var(--blue);
+  --header-c: var(--blue-lo);
+}

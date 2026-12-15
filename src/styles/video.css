@@ -1,0 +1,74 @@
+/* ───────── Chip bar ───────── */
+.chipbar {
+  position: sticky; top: var(--header-h); z-index: 30; display: flex; align-items: center; gap: 12px;
+  margin: -22px -28px 22px; padding: 16px 28px 14px; background: var(--bg) var(--grain);
+  border-bottom: var(--bw) solid var(--border);
+}
+.chipbar__scroll { flex: 1; display: flex; gap: 12px; overflow-x: auto; padding: 4px 8px 10px 4px; margin-bottom: -6px; scrollbar-width: none; }
+.chipbar__scroll::-webkit-scrollbar { display: none; }
+.chipbar__arrow { flex: none; }
+.listpage .chipbar { position: static; margin: 0 0 22px; padding: 0 0 10px; border: 0; background: none; }
+
+/* ───────── Grid ───────── */
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 34px 24px; }
+.vgrid--shelf { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.sentinel { height: 40px; }
+
+.vcard { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* Thumbnail: a recessed glass window with a hard shadow */
+.vthumb {
+  position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--black);
+  border: var(--bw) solid var(--border); border-radius: var(--r); box-shadow: var(--sh-2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.vthumb > svg { width: 100%; height: 100%; transition: transform 0.5s ease; }
+.vthumb::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 34%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12), inset 0 -34px 40px -24px rgba(0, 0, 0, 0.4);
+}
+.vcard:hover .vthumb, .vrow:hover .vthumb { transform: translate(-3px, -3px); box-shadow: var(--sh-3); }
+.vcard:hover .vthumb > svg, .vrow:hover .vthumb > svg { transform: scale(1.06); }
+.vthumb.skel { box-shadow: var(--sh-1); }
+
+.vmeta { display: flex; align-items: flex-start; gap: 12px; }
+.vmeta__avatar { flex: none; margin-top: 2px; }
+.vmeta__text { flex: 1; min-width: 0; }
+.vmeta__title { font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; margin-bottom: 4px; }
+.vmeta__title a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--yellow); text-underline-offset: 3px; }
+.vmeta__ch { display: inline-flex; align-items: center; color: var(--ink-soft); font-size: 14px; font-weight: 600; }
+.vmeta__ch:hover { color: var(--ink); text-decoration: underline; }
+.vmeta__stats { color: var(--ink-mute); font-size: 13px; font-weight: 500; }
+
+/* ───────── Row layout ───────── */
+.vrow { position: relative; display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.vrow .vthumb { box-shadow: var(--sh-1); }
+.vrow:hover .vthumb { box-shadow: var(--sh-2); }
+.vrow__title { font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 4px; }
+.vrow__title a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--yellow); text-underline-offset: 3px; }
+.vrow__body { min-width: 0; }
+.vrow__actions { display: flex; align-items: center; }
+.vrow .badge { font-size: 11px; right: 6px; bottom: 6px; }
+.vrow--lg { grid-template-columns: minmax(220px, 400px) minmax(0, 1fr) auto; gap: 20px; }
+.vrow--lg .vthumb { box-shadow: var(--sh-2); }
+.vrow--lg .vrow__title { font-size: 20px; letter-spacing: -0.01em; }
+.vrow--lg .vrow .badge, .vrow--lg .badge { font-size: 12px; }
+.vrow__channel { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0; font-weight: 600; color: var(--ink-soft); }
+.vrow__channel:hover { color: var(--ink); }
+.vrow__desc { color: var(--ink-mute); font-size: 14px; }
+.vrow__rank {
+  position: absolute; z-index: 2; top: -12px; left: -12px; min-width: 38px; height: 38px; display: grid; place-items: center;
+  font: 800 18px var(--mono); border-radius: 10px; border: var(--bw) solid var(--border);
+  background: linear-gradient(180deg, var(--yellow-hi), var(--yellow)); color: var(--black); box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+@media (max-width: 760px) {
+  .vgrid { grid-template-columns: 1fr; gap: 28px; }
+  .vrow--lg { grid-template-columns: 1fr auto; }
+  .vrow--lg .vthumb { grid-column: 1 / -1; }
+  .vrow--lg .vrow__body { grid-column: 1; grid-row: 2; }
+  .vrow--lg .vrow__actions { grid-column: 2; grid-row: 2; }
+  .chipbar { margin: -14px -14px 16px; padding: 12px 14px 10px; }
+  .chipbar__arrow { display: none; }
+}

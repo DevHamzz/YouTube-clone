@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom'
+import {
+  Bell, Clock, History, Keyboard, Menu, Mic, Moon, Plus, Radio, Search, Settings, Sun, ThumbsUp, Upload, Video, X,
+} from 'lucide-react'
+import Logo from './Logo'
+import Avatar from './Avatar'
+import Switch from './Switch'
+import { Popover } from './MenuButton'
+import QuotaMeter from './QuotaMeter'
+import { getChannel, suggest } from '../data'
+import { useStore } from '../store/StoreContext'
+import { useToast } from '../store/ToastContext'
+import { useClickOutside, useDebouncedValue } from '../utils/hooks'
+
+const NOTIFS = [
+  { id: 'n1', ch: 'lagosreel', text: 'Lagos Reel House uploaded: My Village Wedding', when: '2 hours ago', to: '/watch?v=v26' },
+  { id: 'n2', ch: 'skitfactory', text: 'Skit Factory 9ja uploaded: Detty December Plans vs Reality', when: '5 hours ago', to: '/watch?v=v50' },
+  { id: 'n3', ch: 'afrobeatsnow', text: 'Afro Pulse is live now: Studio Sessions', when: '1 day ago', to: '/watch?v=v33' },
+  { id: 'n4', ch: 'noorreminders', text: 'Noor Reminders uploaded: Morning Adhkar and Dua for Peace', when: '2 days ago', to: '/watch?v=v42' },
+  { id: 'n5', ch: 'codeme', text: 'Code With Me uploaded: Learn HTML in 1 Hour', when: '3 days ago', to: '/watch?v=v01' },
+]
+
+export default function Header({ onMenu }) {
+  const nav = useNavigate()
+  const loc = useLocation()
+  const [params] = useSearchParams()
+  const { state, dispatch } = useStore()
+  const toast = useToast()
+
+  const current = loc.pathname === '/results' ? params.get('search_query') || '' : ''
+  const [q, setQ] = useState(current)
+  const [focus, setFocus] = useState(false)
+  const [listening, setListening] = useState(false)
+  const inputRef = useRef(null)
+  const boxRef = useRef(null)
+  const lastGo = useRef({ q: '', at: 0 })
+  const dq = useDebouncedValue(q, 150)
+
+  useEffect(() => setQ(current), [current])
+  useClickOutside(boxRef, () => setFocus(false), focus)
+
+  // "/" focuses the search field, like the real thing.
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target
+      const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault()
+        inputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const suggestions = useMemo(() => {
+    // Suggestions are local-only: typing never calls the YouTube API.
+    if (!dq.trim()) return state.searches.map((text) => ({ text, recent: true }))
+    return suggest(dq).map((text) => ({ text }))
+  }, [dq, state.searches])
+
+  const go = (text) => {
+    const t = text.trim()
+    if (!t) return
+    // Ignore accidental double-submits of the same query (each search costs quota).
+    const now = Date.now()
+    if (lastGo.current.q === t.toLowerCase() && now - lastGo.current.at < 800) return
+    lastGo.current = { q: t.toLowerCase(), at: now }
+    dispatch({ type: 'search', q: t })
+    setFocus(false)
+    inputRef.current?.blur()
+    nav(`/results?search_query=${encodeURIComponent(t)}`)
+  }
+
+  const startVoice = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SR) {
+      toast("Voice search isn't supported in this browser")
+      return
+    }
+    const rec = new SR()
+    rec.lang = 'en-US'
+    rec.interimResults = false
+    rec.onstart = () => setListening(true)
+    rec.onend = () => setListening(false)
+    rec.onerror = () => {
+      setListening(false)
+      toast("Couldn't hear you — try again")
+    }
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript
+      setQ(text)
+      go(text)
+    }
+    rec.start()
+  }
+
+  const unread = NOTIFS.filter((n) => !state.readNotifs.includes(n.id))
+  const night = state.theme === 'night'
+
+  return (
+    <header className="header">
+      <div className="header__left">
+        <button type="button" className="keycap keycap--paper keycap--icon" aria-label="Toggle navigation menu" onClick={onMenu}>
+          <Menu size={22} />
+        </button>
+        <Logo />
+      </div>
+
+      <form
+        className="search"
+        role="search"
+        ref={boxRef}
+        onSubmit={(e) => {
+          e.preventDefault()
+          go(q)
+        }}
+      >
+        <div className="search__field inset">
+          <input
+            ref={inputRef}
+            type="search"
+            value={q}
+            placeholder="Search"
+            aria-label="Search"
+            autoComplete="off"
+            onChange={(e) => setQ(e.target.value)}
+            onFocus={() => setFocus(true)}
+          />
+          {q && (
+            <button type="button" className="search__clear" aria-label="Clear search" onClick={() => (setQ(''), inputRef.current?.focus())}>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+        <button type="submit" className="keycap keycap--blue keycap--icon" aria-label="Search">
+          <Search size={20} />
+        </button>
+        <button
+          type="button"
+          className={`keycap keycap--black keycap--icon search__mic ${listening ? 'is-listening' : ''}`}
+          aria-label="Search with your voice"
+          aria-pressed={listening}
+          onClick={startVoice}
+        >
+          <Mic size={20} />
+        </button>
+
+        {focus && suggestions.length > 0 && (
+          <ul className="suggest panel" role="listbox">
+            {suggestions.map((s) => (
+              <li key={s.text} role="option" aria-selected="false">
+                <button
+                  type="button"
+                  className="suggest__item"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => (setQ(s.text), go(s.text))}
+                >
+                  {s.recent ? <History size={18} /> : <Search size={18} />}
+                  <span className="clamp-1">{s.text}</span>
+                </button>
+                {s.recent && (
+                  <button
+                    type="button"
+                    className="suggest__rm"
+                    aria-label={`Remove ${s.text} from history`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => dispatch({ type: 'removeSearch', q: s.text })}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </form>
+
+      <div className="header__right">
+        <button
+          type="button"
+          className="keycap keycap--paper keycap--icon"
+          aria-label={night ? 'Switch to light mode' : 'Switch to night mode'}
+          onClick={() => dispatch({ type: 'theme' })}
+        >
+          {night ? <Sun size={20} /> : <Moon size={20} />}
+        </button>
+
+        <Popover
+          label="Create"
+          triggerClass="keycap keycap--paper header__create"
+          trigger={
+            <>
+              <Plus size={20} />
+              <span>Create</span>
+            </>
+          }
+          panelClass="menu"
+        >
+          {(close) => (
+            <ul role="menu">
+              {[
+                [<Upload size={18} key="u" />, 'Upload video'],
+                [<Radio size={18} key="r" />, 'Go live'],
+                [<Video size={18} key="v" />, 'Create a Short'],
+              ].map(([icon, label]) => (
+                <li key={label}>
+                  <button type="button" className="menu__item" onClick={() => (close(), toast(`${label} is not part of this demo`))}>
+                    {icon}
+                    <span>{label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Popover>
+
+        <Popover
+          label={`Notifications${unread.length ? `, ${unread.length} unread` : ''}`}
+          triggerClass="keycap keycap--paper keycap--icon header__bell"
+          trigger={
+            <>
+              <Bell size={20} />
+              {unread.length > 0 && <span className="bell-count">{unread.length}</span>}
+            </>
+          }
+          panelClass="notifs panel"
+        >
+          {(close) => (
+            <>
+              <div className="notifs__head">
+                <strong>Notifications</strong>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => dispatch({ type: 'readAllNotifs', ids: NOTIFS.map((n) => n.id) })}
+                >
+                  Mark all read
+                </button>
+              </div>
+              <ul>
+                {NOTIFS.map((n) => {
+                  const ch = getChannel(n.ch)
+                  const read = state.readNotifs.includes(n.id)
+                  return (
+                    <li key={n.id}>
+                      <Link
+                        to={n.to}
+                        className={`notif ${read ? '' : 'is-unread'}`}
+                        onClick={() => (dispatch({ type: 'readNotif', id: n.id }), close())}
+                      >
+                        <Avatar channel={ch} size={40} />
+                        <span className="notif__text">
+                          <span className="clamp-2">{n.text}</span>
+                          <small>{n.when}</small>
+                        </span>
+                        {!read && <i className="led led--red is-on" aria-label="Unread" />}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+        </Popover>
+
+        <Popover label="Your account" triggerClass="header__me" trigger={<Avatar name="You" color="#12388F" size={42} />} panelClass="menu menu--wide">
+          {(close) => (
+            <>
+              <div className="me">
+                <Avatar name="You" color="#12388F" size={48} />
+                <div>
+                  <strong>Your channel</strong>
+                  <small>@you</small>
+                </div>
+              </div>
+              <ul role="menu">
+                <li>
+                  <Link to="/history" className="menu__item" onClick={close}><History size={18} /><span>History</span></Link>
+                </li>
+                <li>
+                  <Link to="/watch-later" className="menu__item" onClick={close}><Clock size={18} /><span>Watch later</span></Link>
+                </li>
+                <li>
+                  <Link to="/liked" className="menu__item" onClick={close}><ThumbsUp size={18} /><span>Liked videos</span></Link>
+                </li>
+                <li className="menu__div" role="separator" />
+                <li><QuotaMeter /></li>
+                <li className="menu__div" role="separator" />
+                <li className="menu__item menu__item--static">
+                  {night ? <Moon size={18} /> : <Sun size={18} />}
+                  <span>Night mode</span>
+                  <Switch checked={night} onChange={() => dispatch({ type: 'theme' })} label="Night mode" />
+                </li>
+                <li>
+                  <button type="button" className="menu__item" onClick={() => (close(), toast('Shortcuts: / search · k play · f fullscreen · m mute · t theater'))}>
+                    <Keyboard size={18} /><span>Keyboard shortcuts</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" className="menu__item" onClick={() => (close(), toast('Settings are not part of this demo'))}>
+                    <Settings size={18} /><span>Settings</span>
+                  </button>
+                </li>
+              </ul>
+            </>
+          )}
+        </Popover>
+      </div>
+    </header>
+  )
+}
