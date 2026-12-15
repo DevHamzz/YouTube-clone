@@ -74,11 +74,19 @@ export async function yt(endpoint, params, { ttl = 10 * 60 * 1000 } = {}) {
 }
 
 // Short, user-facing explanation for an error (or null when there is none).
-export function describeProblem({ hasKey, blocked, error }) {
+export function describeProblem({ hasKey, keyState = 'missing', blocked, error }) {
   if (!hasKey) {
+    if (keyState === 'malformed') {
+      return {
+        title: 'Demo mode — API key looks wrong',
+        text: 'VITE_YOUTUBE_API_KEY is set but is not shaped like a Google API key (it should start with “AIza”). Remove any spaces or quotes, then rebuild or redeploy.',
+      }
+    }
     return {
       title: 'Demo mode',
-      text: 'Add your key as VITE_YOUTUBE_API_KEY in .env to load real YouTube videos.',
+      text: import.meta.env.PROD
+        ? 'This build has no YouTube API key. Set VITE_YOUTUBE_API_KEY in your host’s environment variables for the environment being deployed, then redeploy.'
+        : 'Add your key as VITE_YOUTUBE_API_KEY in .env and restart the dev server to load real YouTube videos.',
     }
   }
   if (blocked || error?.reason === 'quotaExceeded' || error?.reason === 'dailyLimitExceeded') {
