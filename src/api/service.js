@@ -1,0 +1,224 @@
+import { yt, ApiError } from './client'
+import { REGION } from './config'
+import { toVideo, toChannel, toComment, decode } from './normalize'
+import { getChannel, isStaticChannel, registerChannels, registerVideos } from '../data'
+
+const MIN = 60 * 1000
+const TTL = {
+  feed: 30 * MIN,
+  search: 60 * MIN,
+  video: 60 * MIN,
+  channel: 24 * 60 * MIN,
+  uploads: 30 * MIN,
+  comments: 15 * MIN,
+}
+const VIDEO_PARTS = 'snippet,contentDetails,statistics,liveStreamingDetails'
+
+const unique = (arr) => [...new Set(arr.filter(Boolean))]
+const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
+export const uploadsId = (channelId) => 'UU' + channelId.slice(2)
+
+// ───────── channels ─────────
+
+// Fill in avatars/subscriber counts for channels we only know by id/name.
+// Non-critical: failures leave the placeholder in place.
+async function ensureChannels(ids) {
+  const need = unique(ids).filter((id) => !isStaticChannel(id) && (!getChannel(id) || getChannel(id).placeholder))
+  for (const group of chunk(need, 50)) {
+    try {
+      const data = await yt('channels', { part: 'snippet,statistics', id: group.join(',') }, { ttl: TTL.channel })
+      registerChannels((data.items || []).map(toChannel))
+    } catch {
+      /* keep placeholders */
+    }
+  }
+}
+
+export async function fetchChannel(id) {
+  const data = await yt(
+    'channels',
+    { part: 'snippet,statistics,brandingSettings', id },
+    { ttl: TTL.channel },
+  )
+  const item = data.items?.[0]
+  if (!item) return null
+  const ch = toChannel(item)
+  registerChannels([ch])
+  return ch
+}
+
+// ───────── videos ─────────
+
+async function hydrateVideos(ids) {
+  const list = unique(ids)
+  const found = new Map()
+  for (const group of chunk(list, 50)) {
+    const data = await yt('videos', { part: VIDEO_PARTS, id: group.join(',') }, { ttl: TTL.video })
+    ;(data.items || []).map(toVideo).filter(Boolean).forEach((v) => found.set(v.id, v))
+  }
+  const vids = list.map((id) => found.get(id)).filter(Boolean)
+  registerVideos(vids)
+  await ensureChannels(vids.map((v) => v.channel))
+  return vids
+}
+
+export async function fetchVideo(id) {
+  return (await hydrateVideos([id]))[0] || null
+}
+
+// "Most popular" chart (1 unit), optionally for one category.
+export async function fetchPopular({ categoryId, pageToken } = {}) {
+  const data = await yt(
+    'videos',
+    {
+      part: VIDEO_PARTS,
+      chart: 'mostPopular',
+      regionCode: REGION,
+      maxResults: 24,
+      videoCategoryId: categoryId,
+      pageToken,
+    },
+    { ttl: TTL.feed },
+  )
+  const vids = (data.items || []).map(toVideo).filter(Boolean)
+  registerVideos(vids)
+  await ensureChannels(vids.map((v) => v.channel))
+  return { videos: vids, channels: [], next: data.nextPageToken || null }
+}
+
+// ───────── search (100 units per call — cached for an hour) ─────────
+
+export async function searchAll(q, { type = 'video,channel', eventType, order, pageToken } = {}) {
+  const data = await yt(
+    'search',
+    {
+      part: 'snippet',
+      q: q?.trim(),
+      type,
+      eventType,
+      order,
+      regionCode: REGION,
+      safeSearch: 'moderate',
+      maxResults: 20,
+      pageToken,
+    },
+    { ttl: TTL.search },
+  )
+  const items = data.items || []
+  const videoIds = items.filter((i) => i.id?.videoId).map((i) => i.id.videoId)
+  const channelIds = items.filter((i) => i.id?.channelId).map((i) => i.id.channelId)
+
+  // Search results hold no stats/durations, so fetch them in one cheap call.
+  // Any channel result missing from the registry gets a placeholder first.
+  registerChannels(
+    items
+      .filter((i) => i.id?.channelId && !getChannel(i.id.channelId))
+      .map((i) => ({
+        id: i.id.channelId,
+        name: decode(i.snippet?.title || ''),
+        handle: '',
+        subs: 0,
+        subsHidden: true,
+        verified: false,
+        joined: '',
+        about: i.snippet?.description || '',
+        thumb: i.snippet?.thumbnails?.default?.url,
+        color: '#12388F',
+        yt: true,
+        placeholder: true,
+      })),
+  )
+  const [vids] = await Promise.all([hydrateVideos(videoIds), ensureChannels(channelIds)])
+  const chs = channelIds.map((id) => getChannel(id)).filter(Boolean)
+  return { videos: vids, channels: chs, next: data.nextPageToken || null }
+}
+
+// ───────── feeds ─────────
+
+// A "source" describes where a feed comes from:
+//   { kind: 'chart', categoryId?, q? }  → cheap chart (1 unit), q is the fallback search
+//   { kind: 'search', q, eventType?, order? } → search (100 units)
+export async function fetchSource(src = { kind: 'chart' }, pageToken) {
+  if (src.kind === 'chart') {
+    try {
+      return await fetchPopular({ categoryId: src.categoryId, pageToken })
+    } catch (e) {
+      // Some regions don't offer every category chart; fall back to a search.
+      if (!(src.q && e instanceof ApiError && e.status === 400)) throw e
+    }
+  }
+  return searchAll(src.q || '', { type: 'video', eventType: src.eventType, order: src.order })
+}
+
+export const CHIP_SOURCES = {
+  All: { kind: 'chart' },
+  'New to you': { kind: 'chart' },
+  Music: { kind: 'chart', categoryId: '10', q: 'music' },
+  News: { kind: 'chart', categoryId: '25', q: 'news' },
+  Live: { kind: 'search', q: '', eventType: 'live' },
+  'Recently Uploaded': { kind: 'search', q: '', order: 'date' },
+  Coding: { kind: 'search', q: 'programming tutorial' },
+  'Korean dramas': { kind: 'search', q: 'korean drama english sub full episode' },
+  'Chinese television dramas': { kind: 'search', q: 'chinese drama english sub full episode' },
+  'Martial Arts Movies': { kind: 'search', q: 'martial arts movie full movie' },
+  Podcasts: { kind: 'search', q: 'podcast full episode' },
+  Nollywood: { kind: 'search', q: 'nollywood full movie' },
+  Mixes: { kind: 'search', q: 'music mix' },
+  'Film criticisms': { kind: 'search', q: 'film analysis video essay' },
+  Dua: { kind: 'search', q: 'dua' },
+  'Sketch Comedy': { kind: 'search', q: 'sketch comedy' },
+  Sheikh: { kind: 'search', q: 'sheikh lecture' },
+}
+export const sourceForChip = (chip) => CHIP_SOURCES[chip] || { kind: 'search', q: chip }
+
+// ───────── a channel's uploads (1 unit + 1 unit, much cheaper than search) ─────────
+
+export async function fetchUploads(playlistId, pageToken) {
+  const data = await yt(
+    'playlistItems',
+    { part: 'contentDetails', playlistId, maxResults: 24, pageToken },
+    { ttl: TTL.uploads },
+  )
+  const ids = (data.items || []).map((i) => i.contentDetails?.videoId)
+  const vids = await hydrateVideos(ids)
+  return { videos: vids, channels: [], next: data.nextPageToken || null }
+}
+
+// YouTube retired the "related videos" API, so "Up next" blends the channel's
+// latest uploads with the popular chart (both nearly free and shared with the home feed).
+export async function fetchRelated(video) {
+  const [uploads, popular] = await Promise.all([
+    fetchUploads(uploadsId(video.channel)).catch(() => ({ videos: [] })),
+    fetchPopular().catch(() => ({ videos: [] })),
+  ])
+  const out = []
+  const seen = new Set([video.id])
+  const a = uploads.videos
+  const b = popular.videos
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    for (const v of [a[i], b[i]]) {
+      if (v && !seen.has(v.id)) {
+        seen.add(v.id)
+        out.push(v)
+      }
+    }
+  }
+  if (!out.length) throw new ApiError('No suggestions available.', { reason: 'empty' })
+  return out.slice(0, 24)
+}
+
+// ───────── comments (1 unit) ─────────
+
+export async function fetchComments(videoId, order = 'relevance') {
+  try {
+    const data = await yt(
+      'commentThreads',
+      { part: 'snippet', videoId, maxResults: 20, order, textFormat: 'plainText' },
+      { ttl: TTL.comments },
+    )
+    return { items: (data.items || []).map(toComment), disabled: false }
+  } catch (e) {
+    if (e instanceof ApiError && e.reason === 'commentsDisabled') return { items: [], disabled: true }
+    throw e
+  }
+}

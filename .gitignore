@@ -1,0 +1,19 @@
+# dependencies
+node_modules
+
+# build output (the API key is baked into the bundle at build time)
+dist
+dist-ssr
+
+# secrets — keep keys out of git
+.env
+.env.*
+!.env.example
+*.local
+
+# misc
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea

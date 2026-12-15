@@ -1,0 +1,39 @@
+/* Styles for live YouTube content: thumbnails, avatars, embed deck, notices, quota gauge. */
+
+/* Real thumbnail images fill the glass window just like the generated art. */
+.vthumb > img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+.vcard:hover .vthumb > img, .vrow:hover .vthumb > img { transform: scale(1.06); }
+.feature__thumb > img { width: 100%; height: 100%; object-fit: cover; }
+
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+.channel__banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ───────── Embedded YouTube player ───────── */
+.deck__screen--yt { cursor: default; }
+.deck__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.deck__glass--light { background: linear-gradient(125deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 24%); }
+.deck__panel--yt { margin-top: 20px; }
+.deck__panel--yt .deck__row { margin-top: 0; }
+.deck--yt .keycap { text-decoration: none; }
+
+/* ───────── Status notice ───────── */
+.notice { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 12px 18px; max-width: 880px; border-left: 10px solid var(--yellow); }
+.notice p { display: grid; gap: 2px; font-size: 14px; }
+.notice strong { font-weight: 800; }
+.notice span { color: var(--ink-soft); }
+.listpage > .notice { margin-top: -8px; }
+
+/* Misc list helpers */
+.loadmore { display: flex; justify-content: center; margin: 36px 0 8px; }
+.comments__note { padding: 12px 16px; border: 2px dashed var(--border); border-radius: 10px; color: var(--ink-mute); font-weight: 600; margin-bottom: 18px; }
+
+/* ───────── API quota gauge (account menu) ───────── */
+.quota { display: grid; gap: 8px; padding: 8px 12px 10px; }
+.quota__row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.quota small { color: var(--ink-mute); font-size: 12px; font-family: var(--mono); }
+.quota__bar { --c: var(--green-hi); height: 18px; border: var(--bw) solid var(--border); border-radius: 8px; background: #0b1a12; overflow: hidden; box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.7); }
+.quota[data-level='mid'] .quota__bar { --c: var(--yellow-hi); }
+.quota[data-level='high'] .quota__bar { --c: var(--red-hi); }
+.quota__bar span { display: block; height: 100%; min-width: 0; background: repeating-linear-gradient(90deg, var(--c) 0 9px, transparent 9px 12px); filter: drop-shadow(0 0 4px var(--c)); transition: width 0.4s; }
