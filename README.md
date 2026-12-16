@@ -112,6 +112,8 @@ The Home feed learns from what you search most, entirely on your device (localSt
 
 Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/api/service.js`, `src/components/InterestPlate.jsx`.
 
+**Hover preview:** resting on a video card for ~0.7s plays a muted preview inside it (embed iframe, no API quota; demo videos use their mp4). One at a time, desktop/hover devices only, not for live streams.
+
 ## Design system
 
 Colours (used wherever a project colour isn't specified): **deep red `#B3171F`**, **deep yellow `#E3A400`**, **deep black `#0B0B10`**, **deep blue `#12388F`**, **dark green `#0F5A3A`**, on warm cream "paper" (light) or deep navy (night).
