@@ -15,6 +15,7 @@ const DEFAULTS = {
   history: [],
   hidden: [],
   searches: [],
+  queue: [], // video ids queued to play next, in order
   playlists: [], // [{ id, name, videos: [videoId], created }]
   searchLog: [], // [{ q, t }] every submitted search, newest first (feeds the interest profile)
   comments: {},
@@ -123,8 +124,16 @@ function reducer(s, a) {
       }
     case 'commentLike':
       return { ...s, commentLikes: { ...s.commentLikes, [a.id]: !s.commentLikes[a.id] } }
+    case 'qAdd': {
+      const q = (s.queue || []).filter((x) => x !== a.id)
+      return { ...s, queue: a.next ? [a.id, ...q] : [...q, a.id] }
+    }
+    case 'qRemove':
+      return (s.queue || []).includes(a.id) ? { ...s, queue: s.queue.filter((x) => x !== a.id) } : s
+    case 'qClear':
+      return { ...s, queue: [] }
     case 'readNotif':
-      return s.readNotifs.includes(a.id) ? s : { ...s, readNotifs: [...s.readNotifs, a.id] }
+      return s.readNotifs.includes(a.id) ? s : { ...s, readNotifs: [...s.readNotifs, a.id].slice(-300) }
     case 'readAllNotifs':
       return { ...s, readNotifs: a.ids }
     default:

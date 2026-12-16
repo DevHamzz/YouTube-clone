@@ -128,6 +128,17 @@ Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/
 - **Explore:** Trending has Gaming, Sports and Learning (YouTube category charts).
 - **Shorts personalisation:** the Shorts feed weaves in Shorts for your top search topics (2 of yours, then 1 general), under the same quota budget as the Home feed.
 
+## Installable app, queue and alerts
+
+- **PWA:** NeuTube is installable (manifest, icons, maskable icon, shortcuts) with a service worker that caches the app shell, build files and thumbnails, so it opens offline and shows an offline banner. The account menu has "Install NeuTube" when your browser supports it (on iPhone: Share, then Add to Home Screen). The worker never caches YouTube API calls or the player.
+- **Queue:** "Add to queue" / "Play next" in any video's menu. The queue panel sits above Up next on the watch page; a queued video starts when the current one ends (after the playlist, if any), and playing it removes it from the queue.
+- **Notifications:** the bell shows real new uploads (last 14 days) from the YouTube channels you subscribe to - about 1 quota unit per channel, cached 30 minutes, up to 15 channels, and skipped when the daily quota is mostly spent. Demo notifications appear only when there is no API key.
+- **Captions:** the CC button reloads the player at the same moment with captions on (YouTube's embed has no reliable runtime switch). The choice is remembered.
+- **Picture-in-picture:** Chrome/Edge open the real player in a floating window (Document Picture-in-Picture); demo videos use the browser's native PiP. Other browsers hide the button.
+- **Blocked videos:** if the owner disallows embedding (YouTube errors 101/150) or the video is gone (100), the player shows a clear message with a "Watch on YouTube" button.
+- **Comments:** sort by Top, Newest or Most liked.
+- **Accessibility and speed:** pages load on demand (smaller first load), focus moves to the page after navigation with a screen-reader announcement, the Save dialog traps and restores focus, and reduced-motion is respected.
+
 ## Design system
 
 Colours (used wherever a project colour isn't specified): **deep red `#B3171F`**, **deep yellow `#E3A400`**, **deep black `#0B0B10`**, **deep blue `#12388F`**, **dark green `#0F5A3A`**, on warm cream "paper" (light) or deep navy (night).

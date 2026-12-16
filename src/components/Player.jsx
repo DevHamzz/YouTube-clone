@@ -1,7 +1,7 @@
 import { playerBus } from '../player/bus'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
+  Maximize, Minimize, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
 } from 'lucide-react'
 import Knob from './Knob'
 import Thumbnail from './Thumbnail'
@@ -311,6 +311,20 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay })
             {rate}×
           </button>
 
+          {typeof document !== 'undefined' && document.pictureInPictureEnabled && (
+            <button
+              type="button"
+              className="keycap keycap--black keycap--sm keycap--icon"
+              aria-label="Picture in picture"
+              onClick={() =>
+                document.pictureInPictureElement
+                  ? document.exitPictureInPicture().catch(() => {})
+                  : vRef.current?.requestPictureInPicture?.().catch(() => {})
+              }
+            >
+              <PictureInPicture2 size={18} />
+            </button>
+          )}
           <button
             type="button"
             className="keycap keycap--black keycap--sm keycap--icon deck__theater"

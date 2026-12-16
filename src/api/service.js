@@ -274,3 +274,30 @@ export async function fetchPersonalShorts(queries) {
   }
   return out
 }
+
+// ───────── upload notifications ─────────
+
+const isYtChannel = (id) => /^UC[\w-]{22}$/.test(id || '')
+export { isYtChannel }
+
+// New uploads from subscribed YouTube channels in the last 14 days.
+// Costs 1 unit per channel (its uploads playlist) + 1 for the video details, cached 30 min;
+// skipped once the day's quota is mostly spent.
+export async function fetchUploadNotifs(channelIds) {
+  if (quota.isBlocked() || quota.get().used > 8000) return []
+  const lists = await Promise.all(
+    channelIds.filter(isYtChannel).slice(0, 15).map((cid) =>
+      yt('playlistItems', { part: 'contentDetails', playlistId: uploadsId(cid), maxResults: 3 }, { ttl: TTL.uploads })
+        .then((d) => d.items || [])
+        .catch(() => []),
+    ),
+  )
+  const cutoff = Date.now() - 14 * 86400000
+  const ids = lists
+    .flat()
+    .filter((i) => Date.parse(i.contentDetails?.videoPublishedAt || 0) >= cutoff)
+    .map((i) => i.contentDetails.videoId)
+  if (!ids.length) return []
+  const vids = await hydrateVideos([...new Set(ids)].slice(0, 40))
+  return vids.sort((a, b) => a.days - b.days)
+}

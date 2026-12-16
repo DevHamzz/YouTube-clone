@@ -1,21 +1,23 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import BottomNav from './components/BottomNav'
 import Home from './pages/Home'
 import Watch from './pages/Watch'
-import Results from './pages/Results'
-import Channel from './pages/Channel'
-import Shorts from './pages/Shorts'
-import Library, { LibraryList } from './pages/Library'
-import Subscriptions from './pages/Subscriptions'
-import Trending from './pages/Trending'
-import Playlist from './pages/Playlist'
+const Results = lazy(() => import('./pages/Results'))
+const Channel = lazy(() => import('./pages/Channel'))
+const Shorts = lazy(() => import('./pages/Shorts'))
+const Library = lazy(() => import('./pages/Library'))
+const LibraryList = lazy(() => import('./pages/Library').then((m) => ({ default: m.LibraryList })))
+const Subscriptions = lazy(() => import('./pages/Subscriptions'))
+const Trending = lazy(() => import('./pages/Trending'))
+const Playlist = lazy(() => import('./pages/Playlist'))
 import NotFound from './pages/NotFound'
 import { SaveDialogProvider } from './components/SaveToPlaylist'
 import { useStore } from './store/StoreContext'
 import { useMediaQuery } from './utils/hooks'
+import { useOnline } from './utils/pwa'
 
 export default function App() {
   const loc = useLocation()
@@ -24,6 +26,22 @@ export default function App() {
   const isWatch = loc.pathname === '/watch'
   const drawerMode = narrow || isWatch
   const [drawer, setDrawer] = useState(false)
+  const online = useOnline()
+  const mainRef = useRef(null)
+  const firstRoute = useRef(true)
+  const [announce, setAnnounce] = useState('')
+
+  // Move focus to the page and announce it after navigation, so keyboard and
+  // screen-reader users aren't left on the link they just activated.
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false
+      return undefined
+    }
+    mainRef.current?.focus({ preventScroll: true })
+    const t = setTimeout(() => setAnnounce(document.title), 400)
+    return () => clearTimeout(t)
+  }, [loc.pathname])
 
   useEffect(() => setDrawer(false), [loc.pathname, loc.search])
   useEffect(() => {
@@ -39,7 +57,14 @@ export default function App() {
       <a href="#main" className="skip">Skip to content</a>
       <Header onMenu={onMenu} />
       <Sidebar mode={mode} open={drawer} onClose={() => setDrawer(false)} />
-      <main id="main" className={`main main--${mode === 'drawer' ? 'none' : mode}`}>
+      {!online && (
+        <div className="offline" role="status">
+          You’re offline — showing what’s saved on this device.
+        </div>
+      )}
+      <div className="sr-only" role="status" aria-live="polite">{announce}</div>
+      <main id="main" ref={mainRef} tabIndex={-1} className={`main main--${mode === 'drawer' ? 'none' : mode}`}>
+        <Suspense fallback={<div className="route-wait" role="status" aria-label="Loading page"><div className="skel" /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/watch" element={<Watch />} />
@@ -55,6 +80,7 @@ export default function App() {
           <Route path="/trending" element={<Trending />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
       <BottomNav />
     </div>

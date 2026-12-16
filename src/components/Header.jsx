@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   Bell, Clock, History, Keyboard, Menu, Mic, Moon, Plus, Radio, Search, Settings, Sun, ThumbsUp, Upload, Video, X,
+  Download,
 } from 'lucide-react'
 import Logo from './Logo'
 import Avatar from './Avatar'
@@ -13,14 +14,8 @@ import { buildProfile } from '../utils/interests'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { useClickOutside, useDebouncedValue } from '../utils/hooks'
-
-const NOTIFS = [
-  { id: 'n1', ch: 'lagosreel', text: 'Lagos Reel House uploaded: My Village Wedding', when: '2 hours ago', to: '/watch?v=v26' },
-  { id: 'n2', ch: 'skitfactory', text: 'Skit Factory 9ja uploaded: Detty December Plans vs Reality', when: '5 hours ago', to: '/watch?v=v50' },
-  { id: 'n3', ch: 'afrobeatsnow', text: 'Afro Pulse is live now: Studio Sessions', when: '1 day ago', to: '/watch?v=v33' },
-  { id: 'n4', ch: 'noorreminders', text: 'Noor Reminders uploaded: Morning Adhkar and Dua for Peace', when: '2 days ago', to: '/watch?v=v42' },
-  { id: 'n5', ch: 'codeme', text: 'Code With Me uploaded: Learn HTML in 1 Hour', when: '3 days ago', to: '/watch?v=v01' },
-]
+import { useNotifications } from '../utils/useNotifications'
+import { useInstall } from '../utils/pwa'
 
 export default function Header({ onMenu }) {
   const nav = useNavigate()
@@ -107,7 +102,9 @@ export default function Header({ onMenu }) {
     rec.start()
   }
 
-  const unread = NOTIFS.filter((n) => !state.readNotifs.includes(n.id))
+  const notifs = useNotifications()
+  const inst = useInstall()
+  const unread = notifs.items.filter((n) => !state.readNotifs.includes(n.id))
   const night = state.theme === 'night'
 
   return (
@@ -245,13 +242,22 @@ export default function Header({ onMenu }) {
                 <button
                   type="button"
                   className="link-btn"
-                  onClick={() => dispatch({ type: 'readAllNotifs', ids: NOTIFS.map((n) => n.id) })}
+                  onClick={() => dispatch({ type: 'readAllNotifs', ids: [...new Set([...state.readNotifs, ...notifs.items.map((n) => n.id)])].slice(-300) })}
                 >
                   Mark all read
                 </button>
               </div>
+              {notifs.items.length === 0 && (
+                <p className="notifs__empty">
+                  {notifs.loading
+                    ? 'Checking your subscriptions…'
+                    : notifs.live
+                      ? 'No new uploads in the last 2 weeks. Subscribe to YouTube channels to get alerts here.'
+                      : 'No notifications.'}
+                </p>
+              )}
               <ul>
-                {NOTIFS.map((n) => {
+                {notifs.items.map((n) => {
                   const ch = getChannel(n.ch)
                   const read = state.readNotifs.includes(n.id)
                   return (
@@ -309,6 +315,21 @@ export default function Header({ onMenu }) {
                     <Keyboard size={18} /><span>Keyboard shortcuts</span>
                   </button>
                 </li>
+                {!inst.installed && (inst.canPrompt || inst.ios) && (
+                  <li>
+                    <button
+                      type="button"
+                      className="menu__item"
+                      onClick={async () => {
+                        close()
+                        if (inst.canPrompt) (await inst.install()) && toast('NeuTube installed')
+                        else toast('On iPhone: tap Share, then “Add to Home Screen”')
+                      }}
+                    >
+                      <Download size={18} /><span>Install NeuTube</span>
+                    </button>
+                  </li>
+                )}
                 <li>
                   <button type="button" className="menu__item" onClick={() => (close(), toast('Settings are not part of this demo'))}>
                     <Settings size={18} /><span>Settings</span>

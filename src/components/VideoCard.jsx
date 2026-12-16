@@ -15,6 +15,7 @@ export function useVideoMenu(video) {
   const toast = useToast()
   const saved = state.watchLater.includes(video.id)
   const { openSave } = useSaveDialog()
+  const queued = state.queue?.includes(video.id)
   return [
     {
       icon: <Clock size={18} />,
@@ -25,7 +26,27 @@ export function useVideoMenu(video) {
       },
     },
     { icon: <ListVideo size={18} />, label: 'Save to playlist', onClick: () => openSave(video) },
-    { icon: <ListPlus size={18} />, label: 'Add to queue', onClick: () => toast('Added to queue') },
+    {
+      icon: <ListPlus size={18} />,
+      label: queued ? 'Remove from queue' : 'Add to queue',
+      onClick: () => {
+        if (queued) {
+          dispatch({ type: 'qRemove', id: video.id })
+          toast('Removed from queue')
+        } else {
+          dispatch({ type: 'qAdd', id: video.id })
+          toast(`Added to queue (${(state.queue?.length || 0) + 1})`)
+        }
+      },
+    },
+    {
+      icon: <ListPlus size={18} />,
+      label: 'Play next',
+      onClick: () => {
+        dispatch({ type: 'qAdd', id: video.id, next: true })
+        toast('Will play next')
+      },
+    },
     {
       icon: <Share2 size={18} />,
       label: 'Share',

@@ -5,6 +5,8 @@ import App from './App.jsx'
 import { StoreProvider } from './store/StoreContext.jsx'
 import { ToastProvider } from './store/ToastContext.jsx'
 
+import { registerServiceWorker } from './utils/pwa.js'
+
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/layout.css'
@@ -24,3 +26,5 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+registerServiceWorker()
