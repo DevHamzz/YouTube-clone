@@ -1,4 +1,4 @@
-import { DAILY_QUOTA, HAS_KEY } from '../api/config'
+import { DAILY_QUOTA, HAS_KEY, KEY_STATE } from '../api/config'
 import { useQuota } from '../api/quota'
 
 // LED-segment gauge showing the estimated YouTube API units used today.
@@ -11,7 +11,9 @@ export default function QuotaMeter() {
           <i className="led" aria-hidden="true" />
           <strong>Demo mode</strong>
         </div>
-        <small>No API key — using the built-in catalogue.</small>
+        <small>
+          {KEY_STATE === 'malformed' ? 'API key looks malformed' : 'No API key in this build'} — using the built-in catalogue.
+        </small>
       </div>
     )
   }

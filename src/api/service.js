@@ -1,4 +1,5 @@
 import { yt, ApiError } from './client'
+import { quota } from './quota'
 import { REGION } from './config'
 import { toVideo, toChannel, toComment, decode } from './normalize'
 import { getChannel, isStaticChannel, registerChannels, registerVideos } from '../data'
@@ -88,7 +89,7 @@ export async function fetchPopular({ categoryId, pageToken } = {}) {
 
 // ───────── search (100 units per call — cached for an hour) ─────────
 
-export async function searchAll(q, { type = 'video,channel', eventType, order, pageToken } = {}) {
+export async function searchAll(q, { type = 'video,channel', eventType, order, videoDuration, pageToken } = {}) {
   const data = await yt(
     'search',
     {
@@ -97,6 +98,7 @@ export async function searchAll(q, { type = 'video,channel', eventType, order, p
       type,
       eventType,
       order,
+      videoDuration,
       regionCode: REGION,
       safeSearch: 'moderate',
       maxResults: 20,
@@ -171,6 +173,16 @@ export const CHIP_SOURCES = {
 }
 export const sourceForChip = (chip) => CHIP_SOURCES[chip] || { kind: 'search', q: chip }
 
+// ───────── Shorts ─────────
+
+// The Data API has no "Shorts" flag or feed. Shorts are videos of up to 3 minutes,
+// so search "#shorts" restricted to short videos and keep only those lengths.
+// Costs one search (100 units) per page; cached for an hour.
+export async function fetchShorts(pageToken) {
+  const r = await searchAll('#shorts', { type: 'video', videoDuration: 'short', pageToken })
+  return { ...r, videos: r.videos.filter((v) => !v.live && v.duration > 0 && v.duration <= 180) }
+}
+
 // ───────── a channel's uploads (1 unit + 1 unit, much cheaper than search) ─────────
 
 export async function fetchUploads(playlistId, pageToken) {
@@ -221,4 +233,27 @@ export async function fetchComments(videoId, order = 'relevance') {
     if (e instanceof ApiError && e.reason === 'commentsDisabled') return { items: [], disabled: true }
     throw e
   }
+}
+
+// ───────── personalised feed ─────────
+
+// Spend at most this much of the daily quota on personalisation; past it the
+// feed falls back to re-ranking the (nearly free) chart.
+const PERSONAL_BUDGET = 6000
+
+// Videos for the user's top search topics. One search per topic (100 units each,
+// cached for an hour), so at most ~200 units per hour no matter how often Home reloads.
+// Returns [{ q, videos }]. Never throws: personalisation is a bonus, not a dependency.
+export async function fetchPersonalized(queries) {
+  if (quota.get().used > PERSONAL_BUDGET || quota.isBlocked()) return []
+  const out = []
+  for (const q of queries.slice(0, 2)) {
+    try {
+      const { videos } = await searchAll(q, { type: 'video' })
+      out.push({ q, videos })
+    } catch {
+      break
+    }
+  }
+  return out
 }

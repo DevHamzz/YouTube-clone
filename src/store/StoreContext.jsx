@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
 
+import { topicKey } from '../utils/interests'
+
 const KEY = 'neotube:v1'
 
 const DEFAULTS = {
@@ -13,6 +15,8 @@ const DEFAULTS = {
   history: [],
   hidden: [],
   searches: [],
+  searchLog: [], // [{ q, t }] every submitted search, newest first (feeds the interest profile)
+  personalize: true,
   comments: {},
   replies: {},
   commentLikes: {},
@@ -61,11 +65,16 @@ function reducer(s, a) {
       return {
         ...s,
         searches: [a.q, ...s.searches.filter((x) => x.toLowerCase() !== a.q.toLowerCase())].slice(0, 8),
+        searchLog: [{ q: a.q, t: a.t || Date.now() }, ...(s.searchLog || [])].slice(0, 200),
       }
     case 'removeSearch':
       return { ...s, searches: s.searches.filter((x) => x !== a.q) }
     case 'clearSearches':
-      return { ...s, searches: [] }
+      return { ...s, searches: [], searchLog: [] }
+    case 'forgetTopic': // drop every logged search that belongs to a topic
+      return { ...s, searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== a.key) }
+    case 'personalize':
+      return { ...s, personalize: a.value ?? !s.personalize }
     case 'comment':
       return {
         ...s,
