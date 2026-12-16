@@ -9,6 +9,7 @@ import Switch from './Switch'
 import { Popover } from './MenuButton'
 import QuotaMeter from './QuotaMeter'
 import { getChannel, suggest } from '../data'
+import { buildProfile } from '../utils/interests'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { useClickOutside, useDebouncedValue } from '../utils/hooks'
@@ -54,11 +55,21 @@ export default function Header({ onMenu }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const profile = useMemo(() => buildProfile({ searchLog: state.searchLog }), [state.searchLog])
+
   const suggestions = useMemo(() => {
     // Suggestions are local-only: typing never calls the YouTube API.
     if (!dq.trim()) return state.searches.map((text) => ({ text, recent: true }))
-    return suggest(dq).map((text) => ({ text }))
-  }, [dq, state.searches])
+    // Your own frequent searches that match what you're typing come first.
+    const needle = dq.trim().toLowerCase()
+    const mine = (profile.topics || [])
+      .filter((tp) => tp.q.toLowerCase().includes(needle) && tp.q.toLowerCase() !== needle)
+      .slice(0, 3)
+      .map((tp) => ({ text: tp.q, recent: true }))
+    const seen = new Set(mine.map((m) => m.text.toLowerCase()))
+    const rest = suggest(dq).filter((t) => !seen.has(t.toLowerCase())).map((text) => ({ text }))
+    return [...mine, ...rest].slice(0, 8)
+  }, [dq, state.searches, profile])
 
   const go = (text) => {
     const t = text.trim()
@@ -67,7 +78,7 @@ export default function Header({ onMenu }) {
     const now = Date.now()
     if (lastGo.current.q === t.toLowerCase() && now - lastGo.current.at < 800) return
     lastGo.current = { q: t.toLowerCase(), at: now }
-    dispatch({ type: 'search', q: t })
+    dispatch({ type: 'search', q: t, t: Date.now() })
     setFocus(false)
     inputRef.current?.blur()
     nav(`/results?search_query=${encodeURIComponent(t)}`)

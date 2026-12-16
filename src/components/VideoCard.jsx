@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Clock, EyeOff, Share2, ListPlus } from 'lucide-react'
+import { Clock, EyeOff, Share2, ListPlus, Sparkles } from 'lucide-react'
 import Thumbnail from './Thumbnail'
 import Avatar, { Verified } from './Avatar'
 import MenuButton from './MenuButton'
@@ -62,7 +62,7 @@ export function TimeBadge({ video }) {
   )
 }
 
-export default function VideoCard({ video }) {
+export default function VideoCard({ video, reason }) {
   const ch = getChannel(video.channel)
   const menu = useVideoMenu(video)
   const url = `/watch?v=${video.id}`
@@ -88,6 +88,11 @@ export default function VideoCard({ video }) {
           <p className="vmeta__stats">
             <Stats video={video} />
           </p>
+          {reason && (
+            <p className="vmeta__why clamp-1" title={`Because you searched “${reason}”`}>
+              <Sparkles size={12} aria-hidden="true" /> Because you searched “{reason}”
+            </p>
+          )}
         </div>
         <MenuButton items={menu} />
       </div>

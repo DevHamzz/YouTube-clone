@@ -100,6 +100,18 @@ Rough costs: opening the home page ≈ 2 units · opening a video ≈ 4 units ·
 
 ---
 
+## Personalised feed ("Tuned to you")
+
+The Home feed learns from what you search most, entirely on your device (localStorage, nothing is sent anywhere).
+
+- **Frequent + recent searches win.** Every search counts 1 point that halves every 7 days. "nollywood movies" and "movies nollywood" are the same topic. A topic you search often this week outranks one you searched once last month, and old one-offs fade out.
+- **Softer signals:** words in videos you liked or watched, and channels you subscribe to.
+- **How it shows up:** the top two topics are searched on YouTube and blended into the first page of the *All* feed (two matching videos, then one general pick, never three from the same channel in a row). Matching cards say "Because you searched …". Later pages append unchanged so scrolling never jumps.
+- **Quota cost:** at most 2 searches (about 200 units) per hour, cached; skipped entirely once 6,000 units are used for the day, after which the feed is only re-ranked. Demo mode re-ranks the built-in catalogue the same way.
+- **Controls:** the plate above the feed lets you remove a topic (×), Reset everything, or switch personalisation off. The search box also suggests your own frequent searches first.
+
+Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/api/service.js`, `src/components/InterestPlate.jsx`.
+
 ## Design system
 
 Colours (used wherever a project colour isn't specified): **deep red `#B3171F`**, **deep yellow `#E3A400`**, **deep black `#0B0B10`**, **deep blue `#12388F`**, **dark green `#0F5A3A`**, on warm cream "paper" (light) or deep navy (night).

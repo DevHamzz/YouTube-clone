@@ -54,3 +54,21 @@
 .phone__progress span.is-loop { animation-iteration-count: infinite; }
 .shorts__wait { display: grid; justify-items: center; align-content: center; gap: 18px; height: 100%; }
 .phone--wait { height: min(70%, 560px); }
+
+/* ───────── personalised feed ───────── */
+.vmeta__why { display: flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 12px; font-weight: 700; color: var(--blue); }
+.vmeta__why svg { flex: none; color: var(--yellow); stroke: var(--ink); }
+.interests { margin: 4px 0 18px; padding: 14px 16px; background: var(--paper-2, var(--surface)); }
+.interests__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.interests__title { font-family: var(--font-display, inherit); font-size: 15px; letter-spacing: .02em; text-transform: uppercase; background: var(--yellow); color: #0B0B10; border: 3px solid var(--ink); padding: 2px 9px; box-shadow: 3px 3px 0 var(--ink); transform: rotate(-1.5deg); }
+.interests__sub { flex: 1; min-width: 180px; font-size: 13px; opacity: .8; }
+.interests__row { display: flex; gap: 14px; align-items: flex-start; margin-top: 12px; flex-wrap: wrap; }
+.interests__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; flex: 1; min-width: 0; }
+.interest { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 6px 10px 11px; background: var(--surface, #fff); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); max-width: 100%; }
+.interest[data-hot] { background: #FFE9A6; color: #0B0B10; }
+.interest__name { font-weight: 800; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.interest__count { font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: var(--green); color: #fff; border: 2px solid var(--ink); }
+.interest__bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 4px; background: rgba(0,0,0,.15); border-radius: 2px; overflow: hidden; }
+.interest__bar > span { display: block; height: 100%; background: var(--red); }
+.interest__rm { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 6px; background: var(--surface, #fff); color: inherit; cursor: pointer; }
+.interest__rm:hover { background: var(--red); color: #fff; }

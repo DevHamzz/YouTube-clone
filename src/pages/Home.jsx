@@ -3,20 +3,23 @@ import { Link } from 'react-router-dom'
 import ApiNotice from '../components/ApiNotice'
 import ChipBar from '../components/ChipBar'
 import EmptyState from '../components/EmptyState'
+import InterestPlate from '../components/InterestPlate'
 import VideoCard, { SkeletonCard } from '../components/VideoCard'
 import { CHIPS, getVideo, mixedVideos } from '../data'
 import { HAS_KEY } from '../api/config'
 import { useQuota } from '../api/quota'
-import { fetchSource, sourceForChip } from '../api/service'
-import { usePaged } from '../api/hooks'
+import { fetchPersonalized, fetchSource, sourceForChip } from '../api/service'
+import { useAsync, usePaged } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
+import { buildProfile, rankFeed } from '../utils/interests'
 import { useDebouncedValue, useDocumentTitle, useFakeLoading } from '../utils/hooks'
 
 const PAGE = 12
+const HEAD = 24 // the first chart page is the part we re-rank; later pages append in order
 
 export default function Home() {
   useDocumentTitle('')
-  const { state } = useStore()
+  const { state, dispatch } = useStore()
   const quota = useQuota()
   const [chip, setChip] = useState('All')
   const [count, setCount] = useState(PAGE)
@@ -30,24 +33,55 @@ export default function Home() {
   const paged = usePaged((token) => fetchSource(src, token), [dChip, apiReady], apiReady && dChip !== 'Watched')
   const live = apiReady && chip !== 'Watched' && !paged.error
   const fakeLoading = useFakeLoading([chip])
-  const loading = live ? chip !== dChip || paged.loading : fakeLoading
 
-  const list = useMemo(() => {
-    const visible = (live ? paged.videos : mixedVideos).filter((v) => !state.hidden.includes(v.id))
-    if (live) return chip === 'New to you' ? visible.filter((v) => !state.history.includes(v.id)) : visible
+  // ── personalisation (only on the "All" feed) ──
+  const profile = useMemo(
+    () => buildProfile({ searchLog: state.searchLog, history: state.history, liked: state.liked, subs: state.subs }),
+    [state.searchLog, state.history, state.liked, state.subs],
+  )
+  const tuned = state.personalize && profile.active && chip === 'All'
+  const topQueries = profile.topics.slice(0, 2).map((t) => t.q)
+  const topKey = topQueries.join('|')
+  const personal = useAsync(() => fetchPersonalized(topQueries), [topKey, apiReady], live && tuned && dChip === 'All')
+  const waitingPersonal = live && tuned && dChip === 'All' && personal.loading
+
+  const loading = live ? chip !== dChip || paged.loading || waitingPersonal : fakeLoading
+
+  const { list, why } = useMemo(() => {
+    const ok = (v) => !state.hidden.includes(v.id)
+    const visible = (live ? paged.videos : mixedVideos).filter(ok)
+    const plain = (l) => ({ list: l, why: new Map() })
+    if (live) {
+      if (chip === 'New to you') return plain(visible.filter((v) => !state.history.includes(v.id)))
+      if (!tuned) return plain(visible)
+      // Blend topic results into the first page, rank, then keep later pages in order.
+      const head = visible.slice(0, HEAD)
+      const tail = visible.slice(HEAD)
+      const picks = new Map()
+      const pool = new Map(head.map((v) => [v.id, v]))
+      for (const { q, videos } of personal.data || []) {
+        videos.filter(ok).forEach((v) => {
+          picks.set(v.id, q)
+          pool.set(v.id, v)
+        })
+      }
+      const ranked = rankFeed([...pool.values()], profile, { personal: picks })
+      const seen = new Set(ranked.list.map((v) => v.id))
+      return { list: [...ranked.list, ...tail.filter((v) => !seen.has(v.id))], why: ranked.why }
+    }
     switch (chip) {
       case 'All':
-        return visible
+        return tuned ? rankFeed(visible, profile) : plain(visible)
       case 'Recently Uploaded':
-        return [...visible].sort((a, b) => a.days - b.days).slice(0, 24)
+        return plain([...visible].sort((a, b) => a.days - b.days).slice(0, 24))
       case 'Watched':
-        return state.history.map(getVideo).filter((v) => v && !state.hidden.includes(v.id))
+        return plain(state.history.map(getVideo).filter((v) => v && !state.hidden.includes(v.id)))
       case 'New to you':
-        return visible.filter((v) => !state.history.includes(v.id))
+        return plain(visible.filter((v) => !state.history.includes(v.id)))
       default:
-        return visible.filter((v) => v.tags.includes(chip))
+        return plain(visible.filter((v) => v.tags.includes(chip)))
     }
-  }, [live, paged.videos, chip, state.hidden, state.history])
+  }, [live, paged.videos, chip, state.hidden, state.history, tuned, personal.data, profile])
 
   useEffect(() => setCount(PAGE), [chip])
 
@@ -75,6 +109,15 @@ export default function Home() {
     <>
       {!live && chip !== 'Watched' && <ApiNotice error={paged.error} />}
       <ChipBar chips={CHIPS} active={chip} onChange={setChip} />
+      {chip === 'All' && (
+        <InterestPlate
+          topics={profile.topics}
+          enabled={state.personalize}
+          onToggle={(value) => dispatch({ type: 'personalize', value })}
+          onForget={(key) => dispatch({ type: 'forgetTopic', key })}
+          onReset={() => dispatch({ type: 'clearSearches' })}
+        />
+      )}
 
       {loading ? (
         <div className="vgrid">
@@ -90,7 +133,7 @@ export default function Home() {
       ) : (
         <>
           <div className="vgrid">
-            {shown.map((v) => <VideoCard key={v.id} video={v} />)}
+            {shown.map((v) => <VideoCard key={v.id} video={v} reason={tuned ? why.get(v.id) : undefined} />)}
           </div>
           {autoMore && <div ref={sentinel} className="sentinel" aria-hidden="true" />}
           {live && src.kind === 'search' && paged.next && (
