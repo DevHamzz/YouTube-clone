@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Clock, EyeOff, Share2, ListPlus, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import Thumbnail from './Thumbnail'
 import Avatar, { Verified } from './Avatar'
 import MenuButton from './MenuButton'
@@ -62,15 +63,68 @@ export function TimeBadge({ video }) {
   )
 }
 
+// YouTube-style hover preview: after a short dwell, a muted clip plays inside the card.
+// Real videos use the embed iframe (no API quota); demo videos use their mp4.
+// Skipped on touch devices, and only one preview plays at a time.
+let activeStop = null
+function useHoverPreview(video) {
+  const [on, setOn] = useState(false)
+  const timer = useRef(0)
+  const stop = () => {
+    clearTimeout(timer.current)
+    setOn(false)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const canHover = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches
+  const playable = video.yt || !!video.src
+  return {
+    on,
+    bind: canHover && playable && !video.live
+      ? {
+          onPointerEnter: () => {
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => {
+              activeStop?.()
+              activeStop = stop
+              setOn(true)
+            }, 700)
+          },
+          onPointerLeave: stop,
+          onFocus: () => {},
+          onBlur: stop,
+        }
+      : {},
+  }
+}
+
+function Preview({ video }) {
+  if (video.yt) {
+    const q = `autoplay=1&mute=1&controls=0&disablekb=1&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&loop=1&playlist=${video.id}`
+    return (
+      <iframe
+        className="vthumb__preview"
+        title=""
+        tabIndex={-1}
+        aria-hidden="true"
+        allow="autoplay; encrypted-media"
+        src={`https://www.youtube-nocookie.com/embed/${video.id}?${q}`}
+      />
+    )
+  }
+  return <video className="vthumb__preview" src={video.src} autoPlay muted loop playsInline preload="none" />
+}
+
 export default function VideoCard({ video, reason }) {
+  const hp = useHoverPreview(video)
   const ch = getChannel(video.channel)
   const menu = useVideoMenu(video)
   const url = `/watch?v=${video.id}`
 
   return (
     <article className="vcard">
-      <Link to={url} className="vthumb" aria-label={video.title}>
+      <Link to={url} className={`vthumb${hp.on ? ' is-previewing' : ''}`} aria-label={video.title} {...hp.bind}>
         <Thumbnail video={video} />
+        {hp.on && <Preview video={video} />}
         <TimeBadge video={video} />
       </Link>
       <div className="vmeta">

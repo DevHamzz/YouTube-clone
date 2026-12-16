@@ -16,7 +16,6 @@ const DEFAULTS = {
   hidden: [],
   searches: [],
   searchLog: [], // [{ q, t }] every submitted search, newest first (feeds the interest profile)
-  personalize: true,
   comments: {},
   replies: {},
   commentLikes: {},
@@ -68,13 +67,15 @@ function reducer(s, a) {
         searchLog: [{ q: a.q, t: a.t || Date.now() }, ...(s.searchLog || [])].slice(0, 200),
       }
     case 'removeSearch':
-      return { ...s, searches: s.searches.filter((x) => x !== a.q) }
+      return {
+        ...s,
+        searches: s.searches.filter((x) => x !== a.q),
+        searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== topicKey(a.q)),
+      }
     case 'clearSearches':
       return { ...s, searches: [], searchLog: [] }
     case 'forgetTopic': // drop every logged search that belongs to a topic
       return { ...s, searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== a.key) }
-    case 'personalize':
-      return { ...s, personalize: a.value ?? !s.personalize }
     case 'comment':
       return {
         ...s,

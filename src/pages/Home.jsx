@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import ApiNotice from '../components/ApiNotice'
 import ChipBar from '../components/ChipBar'
 import EmptyState from '../components/EmptyState'
-import InterestPlate from '../components/InterestPlate'
 import VideoCard, { SkeletonCard } from '../components/VideoCard'
 import { CHIPS, getVideo, mixedVideos } from '../data'
 import { HAS_KEY } from '../api/config'
@@ -19,7 +18,7 @@ const HEAD = 24 // the first chart page is the part we re-rank; later pages appe
 
 export default function Home() {
   useDocumentTitle('')
-  const { state, dispatch } = useStore()
+  const { state } = useStore()
   const quota = useQuota()
   const [chip, setChip] = useState('All')
   const [count, setCount] = useState(PAGE)
@@ -39,7 +38,7 @@ export default function Home() {
     () => buildProfile({ searchLog: state.searchLog, history: state.history, liked: state.liked, subs: state.subs }),
     [state.searchLog, state.history, state.liked, state.subs],
   )
-  const tuned = state.personalize && profile.active && chip === 'All'
+  const tuned = profile.active && chip === 'All'
   const topQueries = profile.topics.slice(0, 2).map((t) => t.q)
   const topKey = topQueries.join('|')
   const personal = useAsync(() => fetchPersonalized(topQueries), [topKey, apiReady], live && tuned && dChip === 'All')
@@ -109,15 +108,6 @@ export default function Home() {
     <>
       {!live && chip !== 'Watched' && <ApiNotice error={paged.error} />}
       <ChipBar chips={CHIPS} active={chip} onChange={setChip} />
-      {chip === 'All' && (
-        <InterestPlate
-          topics={profile.topics}
-          enabled={state.personalize}
-          onToggle={(value) => dispatch({ type: 'personalize', value })}
-          onForget={(key) => dispatch({ type: 'forgetTopic', key })}
-          onReset={() => dispatch({ type: 'clearSearches' })}
-        />
-      )}
 
       {loading ? (
         <div className="vgrid">
