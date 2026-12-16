@@ -190,3 +190,8 @@
 [data-theme="night"] .vmeta__why { color: #8FB0FF; }
 [data-theme="night"] .hashtag { color: #8FB0FF; }
 [data-theme="night"] .chapter b, [data-theme="night"] .transcript li b { color: #FF8A8F; }
+.watch__primary, .watch__side { min-width: 0; }
+.chapters { min-width: 0; max-width: 100%; }
+.chapters__list { max-width: 100%; }
+.comments__head { flex-wrap: wrap; row-gap: 10px; }
+.comments__sort { display: flex; flex-wrap: wrap; gap: 8px; }

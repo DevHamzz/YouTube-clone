@@ -6,7 +6,7 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#E9E1CE",
+  "background_color": "#FFF6E0",
   "theme_color": "#E3A400",
   "categories": ["entertainment", "video"],
   "icons": [

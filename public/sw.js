@@ -4,7 +4,7 @@
  * - thumbnails / avatars (ytimg, ggpht, googleusercontent): stale-while-revalidate, capped
  * - YouTube API and the player iframe are never touched (the app has its own API cache)
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = 'neutube-shell-' + VERSION
 const ASSETS = 'neutube-assets-' + VERSION
 const IMAGES = 'neutube-images-' + VERSION
