@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, ThumbsUp, X, ArrowUp } from 'lucide-react'
+import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, ThumbsUp, X, ArrowUp, ListPlus } from 'lucide-react'
 import Player from '../components/Player'
 import YouTubePlayer from '../components/YouTubePlayer'
 import Comments from '../components/Comments'
@@ -141,7 +141,7 @@ function Chapters({ video }) {
 
 // Keeps the player alive in place and, once the video scrolls out of view, floats it
 // into a small corner window (same DOM node, so playback never restarts).
-function MiniSlot({ title, children }) {
+function MiniSlot({ title, videoId, children }) {
   const slot = useRef(null)
   const [mini, setMini] = useState(false)
   const [h, setH] = useState(0)
@@ -161,6 +161,8 @@ function MiniSlot({ title, children }) {
     io.observe(el)
     return () => io.disconnect()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => setClosed(false), [videoId]) // a new video gets a fresh mini player
 
   const floating = mini && !closed
   return (
@@ -201,6 +203,9 @@ export default function Watch() {
   const nextId = inList ? pl.videos[plIdx + 1] : null
   const prevId = inList ? pl.videos[plIdx - 1] : null
   const goTo = (vid) => vid && nav(`/watch?v=${vid}${inList ? `&list=${listId}` : ''}`)
+  // The queue plays after the current playlist (or instead of "Up next" when there's no playlist).
+  const queueNext = (state.queue || []).find((q) => q !== id) || null
+  const goNext = () => (nextId ? goTo(nextId) : queueNext ? nav(`/watch?v=${queueNext}`) : null)
   const { video, loading } = useVideo(id)
   const ch = video ? getChannel(video.channel) : null
   useDocumentTitle(video?.title)
@@ -208,6 +213,7 @@ export default function Watch() {
   useEffect(() => {
     if (!video) return
     dispatch({ type: 'watched', id: video.id })
+    dispatch({ type: 'qRemove', id: video.id }) // playing a queued video takes it off the queue
     window.scrollTo({ top: 0 })
   }, [video?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -256,12 +262,12 @@ export default function Watch() {
       theater={theater}
       onTheater={() => setTheater((t) => !t)}
       autoplay
-      onNext={() => goTo(nextId)}
+      onNext={goNext}
       onPrev={() => goTo(prevId)}
-      onEnded={() => (inList ? goTo(nextId) : state.autoplay && rel[0] && nav(`/watch?v=${rel[0].id}`))}
+      onEnded={() => (nextId || queueNext ? goNext() : !inList && state.autoplay && rel[0] && nav(`/watch?v=${rel[0].id}`))}
     />
   )
-  const slot = <MiniSlot key={video.id} title={video.title}>{player}</MiniSlot>
+  const slot = <MiniSlot title={video.title} videoId={video.id}>{player}</MiniSlot>
 
   return (
     <>
@@ -358,6 +364,32 @@ export default function Watch() {
               <footer>
                 <button type="button" className="keycap keycap--paper keycap--sm" disabled={!prevId} onClick={() => goTo(prevId)}>Previous</button>
                 <button type="button" className="keycap keycap--red keycap--sm" disabled={!nextId} onClick={() => goTo(nextId)}>Next</button>
+              </footer>
+            </div>
+          )}
+          {(state.queue || []).length > 0 && (
+            <div className="plpanel panel qpanel">
+              <header>
+                <span className="qpanel__title"><ListPlus size={18} /> <strong>Queue</strong></span>
+                <small>{state.queue.length}</small>
+              </header>
+              <ol>
+                {state.queue.map(getVideo).filter(Boolean).map((v, i) => (
+                  <li key={v.id}>
+                    <Link to={`/watch?v=${v.id}`}>
+                      <span className="plpanel__n">{i + 1}</span>
+                      <span className="plpanel__thumb vthumb"><Thumbnail video={v} /></span>
+                      <span className="clamp-2">{v.title}</span>
+                    </Link>
+                    <button type="button" className="icon-btn qpanel__rm" aria-label={`Remove ${v.title} from queue`} onClick={() => dispatch({ type: 'qRemove', id: v.id })}>
+                      <X size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <footer>
+                <button type="button" className="keycap keycap--paper keycap--sm" onClick={() => dispatch({ type: 'qClear' })}>Clear queue</button>
+                <button type="button" className="keycap keycap--red keycap--sm" disabled={!queueNext} onClick={() => nav(`/watch?v=${queueNext}`)}>Play next</button>
               </footer>
             </div>
           )}

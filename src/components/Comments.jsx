@@ -152,13 +152,15 @@ export default function Comments({ video }) {
 
   // Real YouTube videos load real comments (1 API unit, cached); demo videos use seeded ones.
   const remote = !!video.yt && HAS_KEY && !quota.blocked
-  const rc = useAsync(() => fetchComments(videoId, sort === 'top' ? 'relevance' : 'time'), [videoId, sort], remote)
+  const rc = useAsync(() => fetchComments(videoId, sort === 'new' ? 'time' : 'relevance'), [videoId, sort], remote)
   const seeded = useMemo(() => (video.yt ? [] : seedComments(videoId)), [video.yt, videoId])
 
   const ordered = useMemo(() => {
     const base = video.yt
-      ? rc.data?.items || []
-      : [...seeded].sort((a, b) => (sort === 'top' ? b.likes - a.likes : a.ago - b.ago))
+      ? sort === 'liked'
+        ? [...(rc.data?.items || [])].sort((a, b) => b.likes - a.likes)
+        : rc.data?.items || []
+      : [...seeded].sort((a, b) => (sort === 'new' ? a.ago - b.ago : b.likes - a.likes))
     return [...mine, ...base]
   }, [mine, seeded, sort, video.yt, rc.data])
 
@@ -175,6 +177,9 @@ export default function Comments({ video }) {
           </button>
           <button type="button" className="keycap keycap--paper keycap--sm keycap--round chip" aria-pressed={sort === 'new'} onClick={() => setSort('new')}>
             Newest
+          </button>
+          <button type="button" className="keycap keycap--paper keycap--sm keycap--round chip" aria-pressed={sort === 'liked'} onClick={() => setSort('liked')}>
+            Most liked
           </button>
         </div>
       </div>

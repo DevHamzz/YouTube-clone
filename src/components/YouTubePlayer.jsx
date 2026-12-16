@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Keyboard, Pause, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
+import { Captions, ExternalLink, Keyboard, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
 import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
 
@@ -15,6 +15,7 @@ export const SHORTCUTS = [
   ['M', 'Mute'],
   ['F', 'Fullscreen'],
   ['T', 'Theatre mode'],
+  ['C', 'Captions'],
   ['< / >', 'Slower / faster'],
   ['0–9', 'Jump to 0–90%'],
   ['Shift + N / P', 'Next / previous in playlist'],
@@ -36,21 +37,40 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   const live = useRef({ time: 0, duration: video.duration || 0, rate: 1, volume: 100, muted: false, playing: false })
   const [view, setView] = useState({ sec: 0, dur: video.duration || 0, rate: 1, playing: false })
   const [help, setHelp] = useState(false)
+  const [err, setErr] = useState(null) // YouTube error code (101/150 = embedding disabled, 100 = unavailable)
+  const [pip, setPip] = useState(false)
+  const [cc, setCc] = useState(() => {
+    try {
+      return localStorage.getItem('neotube:cc') === '1'
+    } catch {
+      return false
+    }
+  })
+  const [startAt, setStartAt] = useState(0)
+  const canPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window
   const [flash, setFlash] = useState('')
   const flashTimer = useRef(0)
   useEffect(() => () => clearTimeout(flashTimer.current), [])
 
-  const src = useMemo(() => {
-    const p = new URLSearchParams({
-      autoplay: autoplay ? '1' : '0',
-      rel: '0',
-      modestbranding: '1',
-      playsinline: '1',
-      enablejsapi: '1',
-      origin: window.location.origin,
-    })
-    return `${ORIGIN}/embed/${encodeURIComponent(video.id)}?${p}`
-  }, [video.id, autoplay])
+  // Captions are switched by reloading at the current time with cc_load_policy — the
+  // IFrame API has no dependable runtime switch for them.
+  const build = useCallback(
+    ({ start = 0, auto = autoplay, api = true } = {}) => {
+      const p = new URLSearchParams({ autoplay: auto ? '1' : '0', rel: '0', modestbranding: '1', playsinline: '1' })
+      if (api) {
+        p.set('enablejsapi', '1')
+        p.set('origin', window.location.origin)
+      }
+      if (cc) {
+        p.set('cc_load_policy', '1')
+        p.set('cc_lang_pref', 'en')
+      }
+      if (start > 0) p.set('start', String(start))
+      return `${ORIGIN}/embed/${encodeURIComponent(video.id)}?${p}`
+    },
+    [video.id, autoplay, cc],
+  )
+  const src = useMemo(() => build({ start: startAt, auto: autoplay || startAt > 0 }), [build, startAt, autoplay])
 
   const cmd = useCallback((func, args = []) => {
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), ORIGIN)
@@ -74,6 +94,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         }
       }
       const info = d?.info
+      if (d?.event === 'onError' && typeof info === 'number') setErr(info)
       if (d?.event === 'infoDelivery' && info && typeof info === 'object') {
         const L = live.current
         if (typeof info.currentTime === 'number') L.time = info.currentTime
@@ -167,6 +188,37 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     else el?.requestFullscreen?.().catch(() => {})
   }, [])
 
+  const toggleCc = useCallback(() => {
+    setStartAt(Math.floor(live.current.time))
+    setCc((v) => {
+      try {
+        localStorage.setItem('neotube:cc', v ? '0' : '1')
+      } catch {
+        /* ignore */
+      }
+      return !v
+    })
+    say('Captions on/off')
+  }, [say])
+
+  // Chromium's Document Picture-in-Picture lets us float the real player in its own window.
+  const openPip = useCallback(async () => {
+    try {
+      const w = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 })
+      w.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
+      const f = w.document.createElement('iframe')
+      f.src = build({ start: Math.floor(live.current.time), auto: true, api: false })
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+      f.style.cssText = 'border:0;width:100vw;height:100vh'
+      w.document.body.append(f)
+      cmd('pauseVideo')
+      setPip(true)
+      w.addEventListener('pagehide', () => setPip(false))
+    } catch {
+      say('Picture-in-picture isn’t available here')
+    }
+  }, [build, cmd, say])
+
   // chapters / transcript lines seek through the bus
   useEffect(
     () =>
@@ -207,6 +259,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
       else if (k === 'm') mute()
       else if (k === 'f') fullscreen()
       else if (k === 't') onTheater?.()
+      else if (k === 'c') toggleCc()
       else if (k === '>' || (e.shiftKey && k === '.')) stepRate(1)
       else if (k === '<' || (e.shiftKey && k === ',')) stepRate(-1)
       else if (k === '?' || (e.shiftKey && k === '/')) setHelp((h) => !h)
@@ -216,7 +269,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggle, skip, volume, mute, fullscreen, stepRate, seek, onTheater, onNext, onPrev, video.live])
+  }, [toggle, skip, volume, mute, fullscreen, stepRate, seek, onTheater, onNext, onPrev, toggleCc, video.live])
 
   const dur = view.dur || video.duration || 0
 
@@ -245,6 +298,27 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         <div className="deck__glass deck__glass--light" aria-hidden="true" />
         {video.live && <span className="deck__live">LIVE</span>}
         {flash && <div className="deck__osd" role="status">{flash}</div>}
+        {pip && !err && (
+          <div className="deck__blocked" role="status">
+            <strong>Playing in picture-in-picture</strong>
+            <span>Close the small window to come back here.</span>
+          </div>
+        )}
+        {err != null && (
+          <div className="deck__blocked" role="alert">
+            <strong>{err === 100 ? 'This video isn’t available' : 'This video can’t be played here'}</strong>
+            <span>
+              {err === 100
+                ? 'It may have been removed or made private.'
+                : err === 101 || err === 150
+                  ? 'The owner doesn’t allow it to be embedded on other sites.'
+                  : 'YouTube couldn’t play it in this player.'}
+            </span>
+            <a className="keycap keycap--yellow keycap--sm" href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={16} /> Watch on YouTube
+            </a>
+          </div>
+        )}
       </div>
 
       {!mini && (
@@ -279,6 +353,14 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
             >
               <ExternalLink size={16} /> <span className="deck__oy">Open on YouTube</span>
             </a>
+            <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label="Captions" aria-pressed={cc} onClick={toggleCc}>
+              <Captions size={18} />
+            </button>
+            {canPip && (
+              <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label="Picture in picture" onClick={openPip}>
+                <PictureInPicture2 size={18} />
+              </button>
+            )}
             <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label="Keyboard shortcuts" aria-pressed={help} onClick={() => setHelp((h) => !h)}>
               <Keyboard size={18} />
             </button>

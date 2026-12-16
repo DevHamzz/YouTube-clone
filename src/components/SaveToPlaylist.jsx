@@ -18,10 +18,24 @@ function SaveDialog({ video, onClose }) {
   const playlists = state.playlists || []
 
   useEffect(() => {
+    const opener = document.activeElement
     box.current?.querySelector('input')?.focus()
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const onKey = (e) => {
+      if (e.key === 'Escape') return onClose()
+      if (e.key !== 'Tab') return
+      // keep Tab inside the dialog
+      const f = [...box.current.querySelectorAll('button, input, [href]')].filter((el) => !el.disabled)
+      if (!f.length) return
+      const first = f[0]
+      const last = f[f.length - 1]
+      if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus())
+      else if (!e.shiftKey && document.activeElement === last) (e.preventDefault(), first.focus())
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      opener?.focus?.()
+    }
   }, [onClose])
 
   const create = (e) => {
