@@ -8,10 +8,10 @@ import { getChannel } from '../data'
 import { blurb } from '../utils/format'
 
 // Horizontal video layout: used for related videos, search results and library lists.
-export default function VideoRow({ video, size = 'sm', rank, onRemove, showDesc = false }) {
+export default function VideoRow({ video, size = 'sm', rank, onRemove, showDesc = false, listId }) {
   const ch = getChannel(video.channel)
   const menu = useVideoMenu(video)
-  const url = `/watch?v=${video.id}`
+  const url = `/watch?v=${video.id}${listId ? `&list=${listId}` : ''}`
   const lg = size === 'lg'
 
   return (

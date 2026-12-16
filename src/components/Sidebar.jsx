@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Clock, Flame, History, House, Library, Music, Newspaper, Podcast, Radio, ThumbsUp, Users, Zap } from 'lucide-react'
+import { Clock, Flame, Gamepad2, GraduationCap, ListVideo, Trophy, History, House, Library, Music, Newspaper, Podcast, Radio, ThumbsUp, Users, Zap } from 'lucide-react'
 import Avatar from './Avatar'
 import { getChannel } from '../data'
 import { useStore } from '../store/StoreContext'
@@ -23,6 +23,9 @@ const EXPLORE = [
   { to: '/trending?tab=Music', label: 'Music', icon: Music },
   { to: '/trending?tab=Live', label: 'Live', icon: Radio },
   { to: '/trending?tab=News', label: 'News', icon: Newspaper },
+  { to: '/trending?tab=Gaming', label: 'Gaming', icon: Gamepad2 },
+  { to: '/trending?tab=Sports', label: 'Sports', icon: Trophy },
+  { to: '/trending?tab=Learning', label: 'Learning', icon: GraduationCap },
   { to: '/trending?tab=Podcasts', label: 'Podcasts', icon: Podcast },
 ]
 
@@ -76,7 +79,12 @@ export default function Sidebar({ mode, open, onClose }) {
           <>
             <hr className="side-rule" />
             <h2 className="side-head">You</h2>
-            <ul>{YOU.map((i) => <Item key={i.to} item={i} loc={loc} />)}</ul>
+            <ul>
+              {YOU.map((i) => <Item key={i.to} item={i} loc={loc} />)}
+              {(state.playlists || []).slice(0, 6).map((pl) => (
+                <Item key={pl.id} item={{ to: `/playlist/${pl.id}`, label: pl.name, icon: ListVideo }} loc={loc} />
+              ))}
+            </ul>
 
             <hr className="side-rule" />
             <h2 className="side-head">Subscriptions</h2>
@@ -106,7 +114,7 @@ export default function Sidebar({ mode, open, onClose }) {
             <p className="side-foot">
               About · Press · Copyright · Contact
               <br />
-              <span>© 2026 NeoTube. A demo clone built with React + Vite.</span>
+              <span>© 2026 NeuTube. A demo clone built with React + Vite.</span>
             </p>
           </>
         )}

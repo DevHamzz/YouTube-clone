@@ -1,3 +1,4 @@
+import { playerBus } from '../player/bus'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
@@ -101,6 +102,19 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay })
     v.currentTime = clamp(t, 0, v.duration || 0)
     setCur(v.currentTime)
   }
+
+  useEffect(
+    () =>
+      playerBus.register({
+        seek: (t) => {
+          seekTo(t)
+          vRef.current?.play().catch(() => {})
+        },
+        pause: () => vRef.current?.pause(),
+        time: () => vRef.current?.currentTime || 0,
+      }),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   const toggleFs = useCallback(() => {
     const el = deckRef.current

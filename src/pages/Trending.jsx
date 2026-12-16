@@ -25,6 +25,18 @@ const TABS = {
   },
   News: { local: (v) => v.tags.includes('News'), src: { kind: 'chart', categoryId: '25', q: 'news' } },
   Live: { local: (v) => v.live, src: { kind: 'search', q: '', eventType: 'live' } },
+  Gaming: {
+    local: (v) => /gam|play|minecraft|fifa|level/i.test(`${v.title} ${v.tags.join(' ')}`),
+    src: { kind: 'chart', categoryId: '20', q: 'gaming' },
+  },
+  Sports: {
+    local: (v) => /sport|football|match|goal|league|boxing/i.test(`${v.title} ${v.tags.join(' ')}`),
+    src: { kind: 'chart', categoryId: '17', q: 'sports highlights' },
+  },
+  Learning: {
+    local: (v) => v.tags.includes('Coding') || /learn|tutorial|course|how to/i.test(v.title),
+    src: { kind: 'chart', categoryId: '27', q: 'tutorial learn' },
+  },
   Podcasts: { local: (v) => v.tags.includes('Podcasts'), src: { kind: 'search', q: 'podcast full episode' } },
 }
 

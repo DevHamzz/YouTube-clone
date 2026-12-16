@@ -15,6 +15,7 @@ const DEFAULTS = {
   history: [],
   hidden: [],
   searches: [],
+  playlists: [], // [{ id, name, videos: [videoId], created }]
   searchLog: [], // [{ q, t }] every submitted search, newest first (feeds the interest profile)
   comments: {},
   replies: {},
@@ -76,6 +77,40 @@ function reducer(s, a) {
       return { ...s, searches: [], searchLog: [] }
     case 'forgetTopic': // drop every logged search that belongs to a topic
       return { ...s, searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== a.key) }
+    case 'plCreate': {
+      const name = String(a.name || '').trim().slice(0, 60)
+      if (!name) return s
+      return {
+        ...s,
+        playlists: [...(s.playlists || []), { id: a.id, name, videos: a.video ? [a.video] : [], created: Date.now() }],
+      }
+    }
+    case 'plRename': {
+      const name = String(a.name || '').trim().slice(0, 60)
+      return name ? { ...s, playlists: s.playlists.map((p) => (p.id === a.id ? { ...p, name } : p)) } : s
+    }
+    case 'plDelete':
+      return { ...s, playlists: s.playlists.filter((p) => p.id !== a.id) }
+    case 'plToggle':
+      return {
+        ...s,
+        playlists: s.playlists.map((p) =>
+          p.id !== a.id ? p : { ...p, videos: p.videos.includes(a.video) ? p.videos.filter((x) => x !== a.video) : [...p.videos, a.video] },
+        ),
+      }
+    case 'plMove':
+      return {
+        ...s,
+        playlists: s.playlists.map((p) => {
+          if (p.id !== a.id) return p
+          const i = p.videos.indexOf(a.video)
+          const j = i + a.dir
+          if (i < 0 || j < 0 || j >= p.videos.length) return p
+          const v = [...p.videos]
+          ;[v[i], v[j]] = [v[j], v[i]]
+          return { ...p, videos: v }
+        }),
+      }
     case 'comment':
       return {
         ...s,

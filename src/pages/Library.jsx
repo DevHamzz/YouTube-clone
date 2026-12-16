@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { Clock, History, ThumbsUp, Trash2 } from 'lucide-react'
+import { Clock, History, ListVideo, ThumbsUp, Trash2 } from 'lucide-react'
 import EmptyState from '../components/EmptyState'
 import VideoCard from '../components/VideoCard'
 import VideoRow from '../components/VideoRow'
+import Thumbnail from '../components/Thumbnail'
 import { getVideo } from '../data'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
@@ -106,11 +107,43 @@ function Shelf({ kind, to }) {
   )
 }
 
+function Playlists() {
+  const { state } = useStore()
+  const pls = state.playlists || []
+  return (
+    <section className="shelf">
+      <header className="shelf__head">
+        <h2 className="sect__title"><ListVideo size={22} /> Playlists</h2>
+      </header>
+      {pls.length === 0 ? (
+        <p className="shelf__empty">Use “Save” on any video, then “New playlist”.</p>
+      ) : (
+        <div className="vgrid vgrid--shelf">
+          {pls.map((pl) => {
+            const first = pl.videos.map(getVideo).find(Boolean)
+            return (
+              <Link key={pl.id} to={`/playlist/${pl.id}`} className="plcard">
+                <span className="vthumb">
+                  {first ? <Thumbnail video={first} /> : <span className="plcard__empty"><ListVideo size={36} /></span>}
+                  <span className="plcard__count"><ListVideo size={14} /> {pl.videos.length}</span>
+                </span>
+                <strong className="clamp-2">{pl.name}</strong>
+                <small>View full playlist</small>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function Library() {
   useDocumentTitle('Library')
   return (
     <div className="listpage">
       <h1 className="page-title">Library</h1>
+      <Playlists />
       <Shelf kind="history" to="/history" />
       <Shelf kind="watch-later" to="/watch-later" />
       <Shelf kind="liked" to="/liked" />

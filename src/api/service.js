@@ -89,7 +89,7 @@ export async function fetchPopular({ categoryId, pageToken } = {}) {
 
 // ───────── search (100 units per call — cached for an hour) ─────────
 
-export async function searchAll(q, { type = 'video,channel', eventType, order, videoDuration, pageToken } = {}) {
+export async function searchAll(q, { type = 'video,channel', eventType, order, videoDuration, publishedAfter, pageToken } = {}) {
   const data = await yt(
     'search',
     {
@@ -99,6 +99,7 @@ export async function searchAll(q, { type = 'video,channel', eventType, order, v
       eventType,
       order,
       videoDuration,
+      publishedAfter,
       regionCode: REGION,
       safeSearch: 'moderate',
       maxResults: 20,
@@ -251,6 +252,22 @@ export async function fetchPersonalized(queries) {
     try {
       const { videos } = await searchAll(q, { type: 'video' })
       out.push({ q, videos })
+    } catch {
+      break
+    }
+  }
+  return out
+}
+
+// Shorts about the user's top search topic (one 100-unit search, cached for an hour,
+// under the same daily budget as the Home feed). Returns [{ q, videos }].
+export async function fetchPersonalShorts(queries) {
+  if (quota.get().used > PERSONAL_BUDGET || quota.isBlocked()) return []
+  const out = []
+  for (const q of queries.slice(0, 2)) {
+    try {
+      const r = await searchAll(`${q} #shorts`, { type: 'video', videoDuration: 'short' })
+      out.push({ q, videos: r.videos.filter((v) => !v.live && v.duration > 0 && v.duration <= 180) })
     } catch {
       break
     }

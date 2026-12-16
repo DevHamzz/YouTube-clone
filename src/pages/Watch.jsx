@@ -1,22 +1,50 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { BellRing, Clock, Download, Share2, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, ThumbsUp, X, ArrowUp } from 'lucide-react'
 import Player from '../components/Player'
 import YouTubePlayer from '../components/YouTubePlayer'
 import Comments from '../components/Comments'
 import Avatar, { Verified } from '../components/Avatar'
 import Switch from '../components/Switch'
+import Thumbnail from '../components/Thumbnail'
+import { useSaveDialog } from '../components/SaveToPlaylist'
+import { playerBus } from '../player/bus'
+import { chapterAt, parseChapters, parseTimestamps, toSeconds } from '../utils/chapters'
 import VideoRow from '../components/VideoRow'
 import EmptyState from '../components/EmptyState'
-import { getChannel, related } from '../data'
+import { getChannel, getVideo, related } from '../data'
 import { HAS_KEY } from '../api/config'
 import { useQuota } from '../api/quota'
 import { fetchRelated } from '../api/service'
 import { useAsync, useVideo } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
-import { absoluteUrl, compact, copyText, subsLabel, timeAgo, viewsLabel } from '../utils/format'
+import { absoluteUrl, compact, copyText, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
+
+const RICH = /(#[\p{L}\p{N}_]{2,}|(?:\d{1,2}:)?\d{1,2}:\d{2}\b)/gu
+const stop = (e) => e.stopPropagation()
+
+// Description text with clickable #hashtags (→ hashtag search) and timestamps (→ seek).
+function Rich({ text, duration }) {
+  return text.split(RICH).map((part, i) => {
+    if (i % 2 === 0) return part
+    if (part[0] === '#') {
+      return (
+        <Link key={i} className="desc__link" to={`/results?search_query=${encodeURIComponent(part)}`} onClick={stop}>
+          {part}
+        </Link>
+      )
+    }
+    const t = toSeconds(part)
+    if (duration && t > duration) return part
+    return (
+      <button key={i} type="button" className="desc__link desc__ts" onClick={(e) => (stop(e), playerBus.seek(t))}>
+        {part}
+      </button>
+    )
+  })
+}
 
 function Description({ video }) {
   const [open, setOpen] = useState(false)
@@ -28,14 +56,129 @@ function Description({ video }) {
       tabIndex={0}
       aria-expanded={open}
       onClick={() => setOpen((o) => !o)}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen((o) => !o))}
+      onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpen((o) => !o))}
     >
       <p className="desc__meta">
         {video.live ? `${compact(video.views)} watching now` : `${viewsLabel(video.views)}  ·  ${timeAgo(video.days)}`}
-        <span className="desc__tags">{tags.join('  ')}</span>
+        <span className="desc__tags">
+          {tags.map((t) => (
+            <Link key={t} className="desc__link" to={`/results?search_query=${encodeURIComponent(t)}`} onClick={stop}>{t}</Link>
+          ))}
+        </span>
       </p>
-      <p className="desc__text">{video.description || 'No description.'}</p>
+      <p className="desc__text">{video.description ? <Rich text={video.description} duration={video.duration} /> : 'No description.'}</p>
       <span className="desc__more">{open ? 'Show less' : '…more'}</span>
+    </div>
+  )
+}
+
+// Chapters (from the description) with the current one highlighted, plus a transcript panel.
+function Chapters({ video }) {
+  const chapters = useMemo(() => parseChapters(video.description, video.duration), [video.description, video.duration])
+  const stamps = useMemo(() => parseTimestamps(video.description), [video.description])
+  const [now, setNow] = useState(0)
+  const [showTx, setShowTx] = useState(false)
+
+  useEffect(() => {
+    if (!chapters.length && !showTx) return undefined
+    const id = setInterval(() => setNow(playerBus.time()), 1000)
+    return () => clearInterval(id)
+  }, [chapters.length, showTx])
+
+  const cur = chapters.length ? chapterAt(chapters, now) : -1
+  const lines = chapters.length ? chapters : stamps
+
+  return (
+    <section className="chapters" aria-label="Chapters and transcript">
+      {chapters.length > 0 && (
+        <>
+          <h2 className="chapters__title">Chapters</h2>
+          <ol className="chapters__list">
+            {chapters.map((c, i) => (
+              <li key={c.t}>
+                <button type="button" className={`chapter ${i === cur ? 'is-now' : ''}`} aria-current={i === cur ? 'true' : undefined} onClick={() => playerBus.seek(c.t)}>
+                  <b>{formatDuration(c.t)}</b>
+                  <span className="clamp-1">{c.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <button type="button" className="keycap keycap--paper keycap--sm" aria-expanded={showTx} onClick={() => setShowTx((o) => !o)}>
+        <FileText size={16} /> {showTx ? 'Hide transcript' : 'Show transcript'}
+      </button>
+      {showTx && (
+        <div className="transcript inset" role="region" aria-label="Transcript">
+          {lines.length > 0 ? (
+            <>
+              <p className="transcript__note">Timestamped outline from the video description. {video.yt && 'Full captions are only available on YouTube.'}</p>
+              <ul>
+                {lines.map((c, i) => (
+                  <li key={`${c.t}-${i}`}>
+                    <button type="button" onClick={() => playerBus.seek(c.t)}>
+                      <b>{formatDuration(c.t)}</b> <span>{c.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="transcript__note">
+              The uploader didn’t add timestamps, and YouTube only gives captions to signed-in apps, so there’s no transcript to show here.
+            </p>
+          )}
+          {video.yt && (
+            <a className="keycap keycap--yellow keycap--sm" href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`} target="_blank" rel="noopener noreferrer">
+              Open the full transcript on YouTube
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+// Keeps the player alive in place and, once the video scrolls out of view, floats it
+// into a small corner window (same DOM node, so playback never restarts).
+function MiniSlot({ title, children }) {
+  const slot = useRef(null)
+  const [mini, setMini] = useState(false)
+  const [h, setH] = useState(0)
+  const [closed, setClosed] = useState(false)
+
+  useEffect(() => {
+    const el = slot.current
+    if (!el) return undefined
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const past = e.boundingClientRect.top < 0 && e.intersectionRatio < 0.15
+        if (past) setH(el.offsetHeight || h)
+        setMini(past)
+      },
+      { threshold: [0, 0.15, 1] },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const floating = mini && !closed
+  return (
+    <div ref={slot} className="minislot" style={floating ? { height: h } : undefined}>
+      <div className={`minislot__inner ${floating ? 'is-mini' : ''}`}>
+        {floating && (
+          <div className="minibar">
+            <span className="clamp-1">{title}</span>
+            <button type="button" className="icon-btn" aria-label="Back to video" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              <ArrowUp size={16} />
+            </button>
+            <button type="button" className="icon-btn" aria-label="Close mini player" onClick={() => (playerBus.pause(), setClosed(true))}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   )
 }
@@ -48,7 +191,16 @@ export default function Watch() {
   const quota = useQuota()
   const [theater, setTheater] = useState(false)
 
+  const { openSave } = useSaveDialog()
+
   const id = params.get('v')
+  const listId = params.get('list')
+  const pl = listId ? (state.playlists || []).find((p) => p.id === listId) : null
+  const plIdx = pl ? pl.videos.indexOf(id) : -1
+  const inList = plIdx >= 0
+  const nextId = inList ? pl.videos[plIdx + 1] : null
+  const prevId = inList ? pl.videos[plIdx - 1] : null
+  const goTo = (vid) => vid && nav(`/watch?v=${vid}${inList ? `&list=${listId}` : ''}`)
   const { video, loading } = useVideo(id)
   const ch = video ? getChannel(video.channel) : null
   useDocumentTitle(video?.title)
@@ -88,7 +240,7 @@ export default function Watch() {
   const liked = state.liked.includes(video.id)
   const disliked = state.disliked.includes(video.id)
   const subbed = state.subs.includes(ch.id)
-  const saved = state.watchLater.includes(video.id)
+  const saved = state.watchLater.includes(video.id) || (state.playlists || []).some((p) => p.videos.includes(video.id))
   const likeCount = (video.likes ?? Math.round(video.views * 0.032)) + (liked ? 1 : 0)
 
   const share = async () => {
@@ -104,16 +256,19 @@ export default function Watch() {
       theater={theater}
       onTheater={() => setTheater((t) => !t)}
       autoplay
-      onEnded={() => state.autoplay && rel[0] && nav(`/watch?v=${rel[0].id}`)}
+      onNext={() => goTo(nextId)}
+      onPrev={() => goTo(prevId)}
+      onEnded={() => (inList ? goTo(nextId) : state.autoplay && rel[0] && nav(`/watch?v=${rel[0].id}`))}
     />
   )
+  const slot = <MiniSlot key={video.id} title={video.title}>{player}</MiniSlot>
 
   return (
     <>
-      {theater && <div className="theater">{player}</div>}
+      {theater && <div className="theater">{slot}</div>}
       <div className="watch">
         <div className="watch__primary">
-          {!theater && player}
+          {!theater && slot}
 
           <h1 className="watch__title">{video.title}</h1>
 
@@ -166,16 +321,8 @@ export default function Watch() {
               <button type="button" className="keycap keycap--paper" onClick={share}>
                 <Share2 size={18} /> <span>Share</span>
               </button>
-              <button
-                type="button"
-                className="keycap keycap--paper"
-                aria-pressed={saved}
-                onClick={() => {
-                  dispatch({ type: 'later', id: video.id })
-                  toast(saved ? 'Removed from Watch later' : 'Saved to Watch later')
-                }}
-              >
-                <Clock size={18} /> <span>{saved ? 'Saved' : 'Save'}</span>
+              <button type="button" className="keycap keycap--paper" aria-pressed={saved} onClick={() => openSave(video)}>
+                <Bookmark size={18} /> <span>{saved ? 'Saved' : 'Save'}</span>
               </button>
               {!video.yt && (
                 <button type="button" className="keycap keycap--paper watch__dl" onClick={() => toast('Download started (demo)')}>
@@ -186,10 +333,34 @@ export default function Watch() {
           </div>
 
           <Description video={video} />
+          <Chapters key={video.id} video={video} />
           <Comments video={video} />
         </div>
 
         <aside className="watch__side" aria-label="Up next">
+          {inList && (
+            <div className="plpanel panel">
+              <header>
+                <Link to={`/playlist/${pl.id}`}><ListVideo size={18} /> <strong className="clamp-1">{pl.name}</strong></Link>
+                <small>{plIdx + 1} / {pl.videos.length}</small>
+              </header>
+              <ol>
+                {pl.videos.map(getVideo).filter(Boolean).map((v, i) => (
+                  <li key={v.id} className={v.id === video.id ? 'is-current' : ''}>
+                    <Link to={`/watch?v=${v.id}&list=${pl.id}`} aria-current={v.id === video.id ? 'true' : undefined}>
+                      <span className="plpanel__n">{v.id === video.id ? '▶' : i + 1}</span>
+                      <span className="plpanel__thumb vthumb"><Thumbnail video={v} /></span>
+                      <span className="clamp-2">{v.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+              <footer>
+                <button type="button" className="keycap keycap--paper keycap--sm" disabled={!prevId} onClick={() => goTo(prevId)}>Previous</button>
+                <button type="button" className="keycap keycap--red keycap--sm" disabled={!nextId} onClick={() => goTo(nextId)}>Next</button>
+              </footer>
+            </div>
+          )}
           <div className="upnext panel">
             <strong>Up next</strong>
             <label className="upnext__auto">
