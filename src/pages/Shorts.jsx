@@ -7,8 +7,9 @@ import Avatar from '../components/Avatar'
 import { getChannel, shorts as demoShorts } from '../data'
 import { HAS_KEY } from '../api/config'
 import { useQuota } from '../api/quota'
-import { fetchShorts } from '../api/service'
-import { usePaged } from '../api/hooks'
+import { fetchPersonalShorts, fetchShorts } from '../api/service'
+import { useAsync, usePaged } from '../api/hooks'
+import { buildProfile } from '../utils/interests'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { absoluteUrl, compact, copyText } from '../utils/format'
@@ -59,7 +60,7 @@ function ShortPlayer({ item, muted }) {
   )
 }
 
-function Short({ item, active, muted, onToggleMute }) {
+function Short({ item, active, muted, onToggleMute, reason }) {
   const ch = getChannel(item.channel)
   const { state, dispatch } = useStore()
   const toast = useToast()
@@ -86,6 +87,7 @@ function Short({ item, active, muted, onToggleMute }) {
           <div className="phone__glass" aria-hidden="true" />
           <div className="phone__info">
             {yt && <p className="phone__title clamp-2">{item.title}</p>}
+            {reason && <p className="phone__why clamp-1">Because you searched “{reason}”</p>}
             <div className="phone__row">
               <Link to={`/channel/${ch.id}`} className="phone__ch">
                 <Avatar channel={ch} size={32} />
@@ -160,9 +162,43 @@ export default function Shorts() {
   const quota = useQuota()
   const apiReady = HAS_KEY && !quota.blocked
   const paged = usePaged((token) => fetchShorts(token), [apiReady], apiReady)
+  const { state } = useStore()
+
+  // Shorts follow your searches: the top topics are searched for Shorts and woven
+  // into the feed (two of yours, then one general), without reordering later pages.
+  const profile = useMemo(() => buildProfile({ searchLog: state.searchLog }), [state.searchLog])
+  const topQueries = profile.topics.slice(0, 2).map((t) => t.q)
+  const topKey = topQueries.join('|')
+  const personal = useAsync(() => fetchPersonalShorts(topQueries), [topKey, apiReady], apiReady && profile.active)
+
   const live = apiReady && !paged.error && paged.videos.length > 0
-  const items = live ? paged.videos : demoShorts
-  const waiting = apiReady && paged.loading
+  const why = useMemo(() => new Map(), [])
+  const items = useMemo(() => {
+    if (!live) return demoShorts
+    const base = paged.videos
+    const mine = []
+    const seen = new Set()
+    for (const { q, videos } of personal.data || []) {
+      videos.forEach((v) => {
+        if (seen.has(v.id)) return
+        seen.add(v.id)
+        why.set(v.id, q)
+        mine.push(v)
+      })
+    }
+    if (!mine.length) return base
+    const head = base.slice(0, 12).filter((v) => !seen.has(v.id))
+    const tail = base.slice(12).filter((v) => !seen.has(v.id))
+    const out = []
+    let i = 0
+    let j = 0
+    while (i < mine.length || j < head.length) {
+      for (let k = 0; k < 2 && i < mine.length; k++) out.push(mine[i++])
+      if (j < head.length) out.push(head[j++])
+    }
+    return [...out, ...tail]
+  }, [live, paged.videos, personal.data, why])
+  const waiting = apiReady && (paged.loading || (profile.active && personal.loading))
 
   const feedRef = useRef(null)
   const [index, setIndex] = useState(0)
@@ -233,7 +269,7 @@ export default function Shorts() {
       <div className="shorts">
         <div className="shorts__feed" ref={feedRef}>
           {items.map((s, i) => (
-            <Short key={s.id} item={s} active={i === index} muted={muted} onToggleMute={() => setMuted((m) => !m)} />
+            <Short key={s.id} item={s} active={i === index} muted={muted} reason={why.get(s.id)} onToggleMute={() => setMuted((m) => !m)} />
           ))}
         </div>
         <div className="shorts__nav">

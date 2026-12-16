@@ -11,7 +11,9 @@ import Shorts from './pages/Shorts'
 import Library, { LibraryList } from './pages/Library'
 import Subscriptions from './pages/Subscriptions'
 import Trending from './pages/Trending'
+import Playlist from './pages/Playlist'
 import NotFound from './pages/NotFound'
+import { SaveDialogProvider } from './components/SaveToPlaylist'
 import { useStore } from './store/StoreContext'
 import { useMediaQuery } from './utils/hooks'
 
@@ -32,6 +34,7 @@ export default function App() {
   const onMenu = () => (drawerMode ? setDrawer((o) => !o) : dispatch({ type: 'collapsed' }))
 
   return (
+    <SaveDialogProvider>
     <div className="app">
       <a href="#main" className="skip">Skip to content</a>
       <Header onMenu={onMenu} />
@@ -48,11 +51,13 @@ export default function App() {
           <Route path="/history" element={<LibraryList kind="history" />} />
           <Route path="/watch-later" element={<LibraryList kind="watch-later" />} />
           <Route path="/liked" element={<LibraryList kind="liked" />} />
+          <Route path="/playlist/:id" element={<Playlist />} />
           <Route path="/trending" element={<Trending />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <BottomNav />
     </div>
+    </SaveDialogProvider>
   )
 }

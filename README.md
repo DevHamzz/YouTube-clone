@@ -1,10 +1,12 @@
-# NeoTube
+# NeuTube
+
+<!-- Renamed from NeoTube. Browser storage keys still start with `neotube:` so existing users keep their history, playlists and cache. -->
 
 A video-streaming web app built with **React 19 + Vite**, styled in **neubrutalism × skeuomorphism**: thick black outlines and hard offset shadows, combined with physical-feeling keycaps, bezels, screws, LCD read-outs and a rotary volume knob.
 
 It started as a plain HTML/CSS/JS exercise ([DevHamzz/YouTube-clone](https://github.com/DevHamzz/YouTube-clone)) and was rebuilt as a full single-page app. It plays **real YouTube videos** through the official `<iframe>` embed and loads feeds, search, channels and comments from the **YouTube Data API v3**, with caching and debouncing so the free daily quota lasts.
 
-> NeoTube is an independent learning project. It is not affiliated with or endorsed by YouTube or Google.
+> NeuTube is an independent learning project. It is not affiliated with or endorsed by YouTube or Google.
 
 ---
 
@@ -57,7 +59,7 @@ Vite inlines `VITE_*` variables into the JavaScript bundle, so **anyone who open
 
 ## How the free quota is protected
 
-YouTube gives each project **10,000 units/day** (reset at midnight Pacific Time). A `search` call costs **100 units**; almost everything else costs **1**. NeoTube is built around that:
+YouTube gives each project **10,000 units/day** (reset at midnight Pacific Time). A `search` call costs **100 units**; almost everything else costs **1**. NeuTube is built around that:
 
 | Technique | What it does |
 | --- | --- |
@@ -113,6 +115,18 @@ The Home feed learns from what you search most, entirely on your device (localSt
 Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/api/service.js`.
 
 **Hover preview:** resting on a video card for ~0.7s plays a muted preview inside it (embed iframe, no API quota; demo videos use their mp4). One at a time, desktop/hover devices only, not for live streams.
+
+## Playlists, watch page and search extras
+
+- **Playlists:** "Save" on any video (or "Save to playlist" in a card's menu) opens a dialog with Watch later and your playlists, plus "New playlist". Playlists live in Library and the sidebar; each has a page to rename, reorder, remove videos, delete, and **Play all**. Watching with a playlist shows a queue panel, plays the next video when one ends, and supports Previous/Next (Shift+N / Shift+P).
+- **Mini player:** when the video scrolls out of view it floats into a corner window (same iframe, playback never restarts). Closing it pauses.
+- **Chapters:** read from the description (lines like `0:00 Intro`, 3+ entries starting at 0:00), highlighted as you watch, click to seek. Timestamps and #hashtags in descriptions are clickable.
+- **Transcript:** YouTube only hands captions to signed-in (OAuth) apps, so NeuTube can't show real captions. "Show transcript" shows the timestamped outline from the description and links to the full transcript on YouTube.
+- **Player controls and shortcuts:** play/pause, ±10s, speed 0.5x-2x (sent to the embed through the IFrame API). Keys: K/Space, J/L, arrows, M, F, T, `<` `>`, 0-9, `?` for the full list. Click outside the video first - while the video has focus, YouTube's own player handles the keys. Video quality can't be forced from outside the iframe, so YouTube picks it.
+- **Search filters:** upload date, duration and sort (relevance / date / views / rating) alongside the type chips. They live in the URL, so a filtered search can be shared. Date and duration apply to videos only. Each distinct filter combination is one cached 100-unit search.
+- **Hashtags:** `#tag` links search for that tag.
+- **Explore:** Trending has Gaming, Sports and Learning (YouTube category charts).
+- **Shorts personalisation:** the Shorts feed weaves in Shorts for your top search topics (2 of yours, then 1 general), under the same quota budget as the Home feed.
 
 ## Design system
 

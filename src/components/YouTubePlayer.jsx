@@ -1,17 +1,44 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { ExternalLink, RectangleHorizontal } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ExternalLink, Keyboard, Pause, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
+import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
 
 const ORIGIN = 'https://www.youtube-nocookie.com'
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
+
+export const SHORTCUTS = [
+  ['K / Space', 'Play / pause'],
+  ['J / L', 'Back / forward 10s'],
+  ['← / →', 'Back / forward 5s'],
+  ['↑ / ↓', 'Volume (hover the player)'],
+  ['M', 'Mute'],
+  ['F', 'Fullscreen'],
+  ['T', 'Theatre mode'],
+  ['< / >', 'Slower / faster'],
+  ['0–9', 'Jump to 0–90%'],
+  ['Shift + N / P', 'Next / previous in playlist'],
+]
 
 // Real YouTube playback through the official embed iframe, wrapped in the same
-// hardware bezel as the demo player. Uses the IFrame API message channel only to
-// learn when the video ends (for Autoplay).
-export default function YouTubePlayer({ video, theater, onTheater, onEnded, autoplay }) {
+// hardware bezel as the demo player. The IFrame API message channel gives us
+// the clock, play state and speed, and lets us send seek / speed / volume commands.
+//
+// Limits (set by YouTube, not us): quality can't be forced from outside the iframe,
+// and keys pressed while the video itself has focus are handled by YouTube's own player.
+export default function YouTubePlayer({ video, theater, onTheater, onEnded, autoplay, onNext, onPrev, mini }) {
   const frame = useRef(null)
+  const deck = useRef(null)
   const lastState = useRef(-1)
   const endedCb = useRef(onEnded)
   endedCb.current = onEnded
+  const hover = useRef(false)
+  const live = useRef({ time: 0, duration: video.duration || 0, rate: 1, volume: 100, muted: false, playing: false })
+  const [view, setView] = useState({ sec: 0, dur: video.duration || 0, rate: 1, playing: false })
+  const [help, setHelp] = useState(false)
+  const [flash, setFlash] = useState('')
+  const flashTimer = useRef(0)
+  useEffect(() => () => clearTimeout(flashTimer.current), [])
 
   const src = useMemo(() => {
     const p = new URLSearchParams({
@@ -25,6 +52,16 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     return `${ORIGIN}/embed/${encodeURIComponent(video.id)}?${p}`
   }, [video.id, autoplay])
 
+  const cmd = useCallback((func, args = []) => {
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), ORIGIN)
+  }, [])
+
+  const say = useCallback((t) => {
+    setFlash(t)
+    clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setFlash(''), 900)
+  }, [])
+
   useEffect(() => {
     const onMessage = (e) => {
       if (e.source !== frame.current?.contentWindow) return
@@ -36,7 +73,24 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
           return
         }
       }
-      const state = d?.event === 'onStateChange' ? d.info : d?.event === 'infoDelivery' ? d.info?.playerState : undefined
+      const info = d?.info
+      if (d?.event === 'infoDelivery' && info && typeof info === 'object') {
+        const L = live.current
+        if (typeof info.currentTime === 'number') L.time = info.currentTime
+        if (typeof info.duration === 'number' && info.duration > 0) L.duration = info.duration
+        if (typeof info.playbackRate === 'number') L.rate = info.playbackRate
+        if (typeof info.volume === 'number') L.volume = info.volume
+        if (typeof info.muted === 'boolean') L.muted = info.muted
+        if (typeof info.playerState === 'number') L.playing = info.playerState === 1
+        // re-render at most once per second (or when speed / play state change)
+        setView((v) => {
+          const sec = Math.floor(L.time)
+          return v.sec === sec && v.rate === L.rate && v.playing === L.playing && v.dur === L.duration
+            ? v
+            : { sec, dur: L.duration, rate: L.rate, playing: L.playing }
+        })
+      }
+      const state = d?.event === 'onStateChange' ? info : d?.event === 'infoDelivery' ? info?.playerState : undefined
       if (typeof state !== 'number') return
       if (state === 0 && lastState.current !== 0) endedCb.current?.()
       lastState.current = state
@@ -48,8 +102,132 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   const listen = () =>
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), ORIGIN)
 
+  // ── actions ──
+  const seek = useCallback(
+    (t) => {
+      const L = live.current
+      const to = clamp(t, 0, L.duration || t)
+      cmd('seekTo', [to, true])
+      L.time = to
+      setView((v) => ({ ...v, sec: Math.floor(to) }))
+    },
+    [cmd],
+  )
+  const skip = useCallback(
+    (d) => {
+      if (video.live) return
+      seek(live.current.time + d)
+      say(`${d > 0 ? '+' : ''}${d}s`)
+    },
+    [seek, say, video.live],
+  )
+  const toggle = useCallback(() => {
+    const L = live.current
+    cmd(L.playing ? 'pauseVideo' : 'playVideo')
+    L.playing = !L.playing
+    setView((v) => ({ ...v, playing: L.playing }))
+    say(L.playing ? 'PLAY' : 'PAUSE')
+  }, [cmd, say])
+  const setRate = useCallback(
+    (r) => {
+      live.current.rate = r
+      cmd('setPlaybackRate', [r])
+      setView((v) => ({ ...v, rate: r }))
+      say(`${r}×`)
+    },
+    [cmd, say],
+  )
+  const stepRate = useCallback(
+    (dir) => {
+      const i = RATES.indexOf(live.current.rate)
+      const next = RATES[clamp((i < 0 ? RATES.indexOf(1) : i) + dir, 0, RATES.length - 1)]
+      setRate(next)
+    },
+    [setRate],
+  )
+  const volume = useCallback(
+    (d) => {
+      const v = clamp(Math.round(live.current.volume + d), 0, 100)
+      live.current.volume = v
+      cmd('setVolume', [v])
+      if (v > 0) cmd('unMute')
+      say(`VOL ${v}%`)
+    },
+    [cmd, say],
+  )
+  const mute = useCallback(() => {
+    const L = live.current
+    cmd(L.muted ? 'unMute' : 'mute')
+    L.muted = !L.muted
+    say(L.muted ? 'MUTED' : 'SOUND ON')
+  }, [cmd, say])
+  const fullscreen = useCallback(() => {
+    const el = frame.current
+    if (document.fullscreenElement) document.exitFullscreen()
+    else el?.requestFullscreen?.().catch(() => {})
+  }, [])
+
+  // chapters / transcript lines seek through the bus
+  useEffect(
+    () =>
+      playerBus.register({
+        seek: (t) => {
+          seek(t)
+          cmd('playVideo')
+          deck.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        },
+        pause: () => cmd('pauseVideo'),
+        time: () => live.current.time,
+      }),
+    [seek, cmd],
+  )
+
+  // ── keyboard ──
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target
+      if (t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable)) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const k = e.key.toLowerCase()
+      const active = hover.current || deck.current?.contains(document.activeElement)
+
+      if (e.shiftKey && (k === 'n' || k === 'p')) {
+        e.preventDefault()
+        ;(k === 'n' ? onNext : onPrev)?.()
+        return
+      }
+      if (k === ' ' && ['BUTTON', 'A'].includes(t?.tagName)) return
+      if (k === ' ' || k === 'k') (e.preventDefault(), toggle())
+      else if (k === 'j') skip(-10)
+      else if (k === 'l') skip(10)
+      else if (k === 'arrowleft') skip(-5)
+      else if (k === 'arrowright') skip(5)
+      else if (k === 'arrowup' && active) (e.preventDefault(), volume(5))
+      else if (k === 'arrowdown' && active) (e.preventDefault(), volume(-5))
+      else if (k === 'm') mute()
+      else if (k === 'f') fullscreen()
+      else if (k === 't') onTheater?.()
+      else if (k === '>' || (e.shiftKey && k === '.')) stepRate(1)
+      else if (k === '<' || (e.shiftKey && k === ',')) stepRate(-1)
+      else if (k === '?' || (e.shiftKey && k === '/')) setHelp((h) => !h)
+      else if (/^[0-9]$/.test(k) && live.current.duration && !video.live) {
+        seek((Number(k) / 10) * live.current.duration)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggle, skip, volume, mute, fullscreen, stepRate, seek, onTheater, onNext, onPrev, video.live])
+
+  const dur = view.dur || video.duration || 0
+
   return (
-    <section className={`deck deck--yt ${theater ? 'is-theater' : ''}`} aria-label="Video player">
+    <section
+      ref={deck}
+      className={`deck deck--yt ${theater ? 'is-theater' : ''}`}
+      aria-label="Video player"
+      onMouseEnter={() => (hover.current = true)}
+      onMouseLeave={() => (hover.current = false)}
+    >
       <span className="screw screw--tl" aria-hidden="true" />
       <span className="screw screw--tr" aria-hidden="true" />
 
@@ -66,33 +244,67 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         />
         <div className="deck__glass deck__glass--light" aria-hidden="true" />
         {video.live && <span className="deck__live">LIVE</span>}
+        {flash && <div className="deck__osd" role="status">{flash}</div>}
       </div>
 
-      <div className="deck__panel deck__panel--yt">
-        <div className="deck__row">
-          <div className="lcd">
-            <span>▶ YOUTUBE · {video.live ? 'LIVE' : formatDuration(video.duration)}</span>
+      {!mini && (
+        <div className="deck__panel deck__panel--yt">
+          <div className="deck__row">
+            <button type="button" className="keycap keycap--black keycap--sm keycap--icon" aria-label="Back 10 seconds" disabled={video.live} onClick={() => skip(-10)}>
+              <RotateCcw size={17} />
+            </button>
+            <button type="button" className="keycap keycap--red keycap--sm keycap--icon" aria-label={view.playing ? 'Pause' : 'Play'} onClick={toggle}>
+              {view.playing ? <Pause size={17} /> : <Play size={17} />}
+            </button>
+            <button type="button" className="keycap keycap--black keycap--sm keycap--icon" aria-label="Forward 10 seconds" disabled={video.live} onClick={() => skip(10)}>
+              <RotateCw size={17} />
+            </button>
+            <div className="lcd">
+              <span>
+                {video.live ? '● LIVE' : `${formatDuration(view.sec)} / ${formatDuration(dur)}`}
+              </span>
+            </div>
+            <label className="deck__speed">
+              <span className="sr-only">Playback speed</span>
+              <select value={RATES.includes(view.rate) ? view.rate : 1} onChange={(e) => setRate(Number(e.target.value))} aria-label="Playback speed">
+                {RATES.map((r) => <option key={r} value={r}>{r === 1 ? 'Normal' : `${r}×`}</option>)}
+              </select>
+            </label>
+            <span className="deck__spacer" />
+            <a
+              className="keycap keycap--yellow keycap--sm"
+              href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={16} /> <span className="deck__oy">Open on YouTube</span>
+            </a>
+            <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label="Keyboard shortcuts" aria-pressed={help} onClick={() => setHelp((h) => !h)}>
+              <Keyboard size={18} />
+            </button>
+            <button
+              type="button"
+              className="keycap keycap--black keycap--sm keycap--icon deck__theater"
+              aria-label="Theater mode"
+              aria-pressed={!!theater}
+              onClick={onTheater}
+            >
+              <RectangleHorizontal size={18} />
+            </button>
           </div>
-          <span className="deck__spacer" />
-          <a
-            className="keycap keycap--yellow keycap--sm"
-            href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink size={16} /> Open on YouTube
-          </a>
-          <button
-            type="button"
-            className="keycap keycap--black keycap--sm keycap--icon deck__theater"
-            aria-label="Theater mode"
-            aria-pressed={!!theater}
-            onClick={onTheater}
-          >
-            <RectangleHorizontal size={18} />
-          </button>
+          {help && (
+            <dl className="shortcuts" aria-label="Keyboard shortcuts">
+              {SHORTCUTS.map(([k, d]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{d}</dd>
+                </div>
+              ))}
+              <p className="shortcuts__note">Click outside the video first — while the video itself has focus, YouTube’s own player handles the keys. Quality is chosen automatically by YouTube.</p>
+            </dl>
+          )}
         </div>
-      </div>
+      )}
 
       <span className="screw screw--bl" aria-hidden="true" />
       <span className="screw screw--br" aria-hidden="true" />

@@ -44,7 +44,7 @@ export function toVideo(item) {
     tags: (s.tags || []).slice(0, 3),
     live,
     thumb: pickThumb(s.thumbnails),
-    description: (s.description || '').slice(0, 2500),
+    description: (s.description || '').slice(0, 5000),
   }
 }
 

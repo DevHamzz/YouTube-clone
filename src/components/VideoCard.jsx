@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Clock, EyeOff, Share2, ListPlus, Sparkles } from 'lucide-react'
+import { Clock, EyeOff, Share2, ListPlus, ListVideo, Sparkles } from 'lucide-react'
+import { useSaveDialog } from './SaveToPlaylist'
 import { useEffect, useRef, useState } from 'react'
 import Thumbnail from './Thumbnail'
 import Avatar, { Verified } from './Avatar'
@@ -13,6 +14,7 @@ export function useVideoMenu(video) {
   const { state, dispatch } = useStore()
   const toast = useToast()
   const saved = state.watchLater.includes(video.id)
+  const { openSave } = useSaveDialog()
   return [
     {
       icon: <Clock size={18} />,
@@ -22,6 +24,7 @@ export function useVideoMenu(video) {
         toast(saved ? 'Removed from Watch later' : 'Saved to Watch later')
       },
     },
+    { icon: <ListVideo size={18} />, label: 'Save to playlist', onClick: () => openSave(video) },
     { icon: <ListPlus size={18} />, label: 'Add to queue', onClick: () => toast('Added to queue') },
     {
       icon: <Share2 size={18} />,

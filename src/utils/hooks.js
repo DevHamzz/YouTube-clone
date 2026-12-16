@@ -28,7 +28,7 @@ export function useClickOutside(ref, handler, active = true) {
 export function useDocumentTitle(title) {
   useEffect(() => {
     const prev = document.title
-    document.title = title ? `${title} — NeoTube` : 'NeoTube'
+    document.title = title ? `${title} — NeuTube` : 'NeuTube'
     return () => {
       document.title = prev
     }
