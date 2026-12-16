@@ -88,7 +88,7 @@ export async function fetchPopular({ categoryId, pageToken } = {}) {
 
 // ───────── search (100 units per call — cached for an hour) ─────────
 
-export async function searchAll(q, { type = 'video,channel', eventType, order, pageToken } = {}) {
+export async function searchAll(q, { type = 'video,channel', eventType, order, videoDuration, pageToken } = {}) {
   const data = await yt(
     'search',
     {
@@ -97,6 +97,7 @@ export async function searchAll(q, { type = 'video,channel', eventType, order, p
       type,
       eventType,
       order,
+      videoDuration,
       regionCode: REGION,
       safeSearch: 'moderate',
       maxResults: 20,
@@ -170,6 +171,16 @@ export const CHIP_SOURCES = {
   Sheikh: { kind: 'search', q: 'sheikh lecture' },
 }
 export const sourceForChip = (chip) => CHIP_SOURCES[chip] || { kind: 'search', q: chip }
+
+// ───────── Shorts ─────────
+
+// The Data API has no "Shorts" flag or feed. Shorts are videos of up to 3 minutes,
+// so search "#shorts" restricted to short videos and keep only those lengths.
+// Costs one search (100 units) per page; cached for an hour.
+export async function fetchShorts(pageToken) {
+  const r = await searchAll('#shorts', { type: 'video', videoDuration: 'short', pageToken })
+  return { ...r, videos: r.videos.filter((v) => !v.live && v.duration > 0 && v.duration <= 180) }
+}
 
 // ───────── a channel's uploads (1 unit + 1 unit, much cheaper than search) ─────────
 

@@ -37,3 +37,20 @@
 .quota[data-level='mid'] .quota__bar { --c: var(--yellow-hi); }
 .quota[data-level='high'] .quota__bar { --c: var(--red-hi); }
 .quota__bar span { display: block; height: 100%; min-width: 0; background: repeating-linear-gradient(90deg, var(--c) 0 9px, transparent 9px 12px); filter: drop-shadow(0 0 4px var(--c)); transition: width 0.4s; }
+
+/* ───────── Shorts: live YouTube player inside the phone ───────── */
+.phone__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.phone__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.phone__screen--yt::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 36%; z-index: 1; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+}
+.phone__glass { z-index: 2; }
+.phone__info { z-index: 3; flex-direction: column; align-items: stretch; gap: 10px; }
+.phone__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone__ch strong { max-width: 120px; }
+.phone__title { font-weight: 700; font-size: 14px; line-height: 1.25; text-shadow: 0 2px 0 #000; color: var(--cream); }
+.phone__progress { z-index: 3; }
+.phone__progress span.is-loop { animation-iteration-count: infinite; }
+.shorts__wait { display: grid; justify-items: center; align-content: center; gap: 18px; height: 100%; }
+.phone--wait { height: min(70%, 560px); }
