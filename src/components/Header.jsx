@@ -233,8 +233,13 @@ export default function Header({ onMenu }) {
         >
           {(close) => (
             <ul role="menu">
+              <li>
+                <button type="button" className="menu__item" onClick={() => (close(), nav('/uploads'))}>
+                  <Upload size={18} />
+                  <span>Upload video</span>
+                </button>
+              </li>
               {[
-                [<Upload size={18} key="u" />, 'Upload video'],
                 [<Radio size={18} key="r" />, 'Go live'],
                 [<Video size={18} key="v" />, 'Create a Short'],
               ].map(([icon, label]) => (

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Clock, Flame, Gamepad2, GraduationCap, ListVideo, Trophy, History, House, Library, Music, Newspaper, Podcast, Radio, ThumbsUp, Users, Zap } from 'lucide-react'
+import { Clock, Flame, Gamepad2, GraduationCap, ListVideo, Trophy, History, House, Library, Music, Newspaper, Podcast, Radio, ThumbsUp, Upload, Users, Zap } from 'lucide-react'
 import Avatar from './Avatar'
 import { getChannel } from '../data'
 import { useStore } from '../store/StoreContext'
@@ -16,6 +16,7 @@ const YOU = [
   { to: '/history', label: 'History', icon: History },
   { to: '/watch-later', label: 'Watch later', icon: Clock },
   { to: '/liked', label: 'Liked videos', icon: ThumbsUp },
+  { to: '/uploads', label: 'Your videos', icon: Upload },
 ]
 
 const EXPLORE = [
