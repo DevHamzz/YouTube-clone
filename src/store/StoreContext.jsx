@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer } from 'react'
 
 import { topicKey } from '../utils/interests'
+import { isStaticChannel } from '../data'
 
 const KEY = 'neotube:v1'
 
@@ -22,6 +23,7 @@ const DEFAULTS = {
   replies: {},
   commentLikes: {},
   readNotifs: [],
+  subsV2: true,
   prefs: { speed: 1, captions: false, autostart: true }, // playback settings
   muted: { channels: {}, topics: {} }, // "Not interested" teaching: id/key → weight (0..1)
 }
@@ -31,9 +33,12 @@ function load() {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULTS
     const saved = JSON.parse(raw)
-    // Older builds pre-filled five demo channels. If that untouched list is still there, clear it.
-    const OLD = ['codeme', 'lagosreel', 'afrobeatsnow', 'noorreminders', 'skitfactory']
-    if (Array.isArray(saved.subs) && saved.subs.length === OLD.length && OLD.every((x, i) => saved.subs[i] === x)) saved.subs = []
+    // Older builds pre-filled five demo channels. One-time clean-up: drop built-in demo
+    // channels from saved subscriptions (real YouTube channels are kept).
+    if (!saved.subsV2) {
+      saved.subs = (saved.subs || []).filter((id) => !isStaticChannel(id))
+      saved.subsV2 = true
+    }
     return { ...DEFAULTS, ...saved }
   } catch {
     return DEFAULTS
