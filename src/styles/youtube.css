@@ -195,3 +195,29 @@
 .chapters__list { max-width: 100%; }
 .comments__head { flex-wrap: wrap; row-gap: 10px; }
 .comments__sort { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ───────── Mobile pass ───────── */
+@media (max-width: 760px) {
+  .deck__theater, .deck__shortcuts, .deck--yt [aria-label='Keyboard shortcuts'] { display: none; }
+  .modal { align-items: end; padding: 0; }
+  .modal__box { width: 100%; max-height: 80dvh; border-radius: 18px 18px 0 0; }
+  .sfilters { gap: 14px; padding: 12px; }
+  .sfilters__col { min-width: 44%; flex: 1; }
+  .sfilters__opt { padding: 9px 10px; }
+  .results__filters { flex-wrap: wrap; }
+  .filterbtn { margin-left: 0; }
+  .plhead__actions .keycap { flex: 1 1 auto; justify-content: center; }
+  .interests, .transcript { max-height: 260px; }
+  .chapter { min-width: 132px; }
+  .plpanel ol { max-height: 260px; }
+  .minislot__inner.is-mini { right: 8px; bottom: 76px; width: min(240px, 62vw); }
+  .toast { font-size: 14px; }
+}
+@media (hover: none) { .vthumb__preview { display: none; } }
+
+@media (max-width: 760px) {
+  .listpage .plitem { position: relative; grid-template-columns: minmax(0, 1fr); }
+  .listpage .plitem__n { display: none; }
+  .listpage .plitem__move { position: absolute; right: 0; bottom: 0; display: flex; }
+  .listpage .plitem .vrow--lg .vrow__body { padding-bottom: 36px; }
+}

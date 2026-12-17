@@ -139,6 +139,10 @@ Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/
 - **Comments:** sort by Top, Newest or Most liked.
 - **Accessibility and speed:** pages load on demand (smaller first load), focus moves to the page after navigation with a screen-reader announcement, the Save dialog traps and restores focus, and reduced-motion is respected.
 
+## Mobile
+
+Checked from 320px phones to desktop. On phones: search collapses to an icon that opens a full-width search bar (with suggestions); Shorts go full-screen with the controls floating over the video; Notifications and the account menu open as full-width sheets; the Save dialog is a bottom sheet; history, liked, watch-later and playlist rows are compact (thumbnail left, text right); Library shelves are two across; filters stack into two columns; the mini-player sits above the bottom bar; hover previews are off on touch screens.
+
 ## Design system
 
 Colours (used wherever a project colour isn't specified): **deep red `#B3171F`**, **deep yellow `#E3A400`**, **deep black `#0B0B10`**, **deep blue `#12388F`**, **dark green `#0F5A3A`**, on warm cream "paper" (light) or deep navy (night).
