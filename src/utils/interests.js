@@ -42,7 +42,12 @@ export function topicKey(q = '') {
 
 const bump = (map, key, amount) => map.set(key, (map.get(key) || 0) + amount)
 
-export function buildProfile({ searchLog = [], history = [], liked = [], subs = [] }, now = Date.now()) {
+// Words from a title that say what a video is "about" (used for Not interested).
+export function titleTopics(video) {
+  return [...new Set(tokenize(video?.title || ''))].filter((t) => t.length >= 4).slice(0, 5)
+}
+
+export function buildProfile({ searchLog = [], history = [], liked = [], subs = [], muted = null }, now = Date.now()) {
   // 1. search topics (frequency × recency)
   const byKey = new Map()
   for (const { q, t } of searchLog) {
@@ -82,7 +87,22 @@ export function buildProfile({ searchLog = [], history = [], liked = [], subs = 
   })
   subs.forEach((id) => bump(channelW, id, 1.2))
 
-  return { topics, taste, channelW, watched: new Set(history), active: topics.length > 0 }
+  const mutedCh = muted?.channels || {}
+  const mutedTok = muted?.topics || {}
+  const hasMuted = Object.keys(mutedCh).length + Object.keys(mutedTok).length > 0
+  return { topics, taste, channelW, watched: new Set(history), active: topics.length > 0, mutedCh, mutedTok, hasMuted }
+}
+
+// How strongly "Not interested" pushes a video down (0 = not at all).
+export function mutePenalty(v, p) {
+  if (!p.hasMuted) return 0
+  let pen = (p.mutedCh[v.channel] || 0) * 2.5
+  const toks = new Set(tokenize(v.title))
+  let t = 0
+  toks.forEach((tok) => {
+    if (p.mutedTok[tok]) t += p.mutedTok[tok] * 0.7
+  })
+  return pen + Math.min(t, 3)
 }
 
 export function scoreVideo(v, p) {
@@ -116,7 +136,7 @@ export function scoreVideo(v, p) {
   const channel = p.channelW.get(v.channel) || 0
   const fresh = 1 / (1 + (v.days || 0) / 30)
   const pop = Math.log10(1 + (v.views || 0)) / 10
-  const score = match * 3 + taste * 0.4 + channel * 0.8 + fresh * 0.6 + pop * 0.5 - (p.watched.has(v.id) ? 1.5 : 0)
+  const score = match * 3 + taste * 0.4 + channel * 0.8 + fresh * 0.6 + pop * 0.5 - (p.watched.has(v.id) ? 1.5 : 0) - mutePenalty(v, p) * 2
   return { score, why }
 }
 
@@ -142,7 +162,13 @@ function spread(items) {
  */
 export function rankFeed(videos, p, { personal = new Map() } = {}) {
   const why = new Map()
-  if (!p.active) return { list: videos, why }
+  if (!p.active) {
+    if (!p.hasMuted) return { list: videos, why }
+    // No search history yet: keep the original order, but sink what you said no to.
+    const pen = new Map(videos.map((v) => [v.id, mutePenalty(v, p)]))
+    const rank = (v) => (pen.get(v.id) > 0.5 ? pen.get(v.id) : 0)
+    return { list: [...videos].sort((x, y) => rank(x) - rank(y)), why }
+  }
 
   const scored = videos.map((v) => {
     const s = scoreVideo(v, p)

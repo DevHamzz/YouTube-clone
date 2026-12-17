@@ -1,6 +1,6 @@
 import { yt, ApiError } from './client'
 import { quota } from './quota'
-import { REGION } from './config'
+import { getRegion } from './config'
 import { toVideo, toChannel, toComment, decode } from './normalize'
 import { getChannel, isStaticChannel, registerChannels, registerVideos } from '../data'
 
@@ -74,7 +74,7 @@ export async function fetchPopular({ categoryId, pageToken } = {}) {
     {
       part: VIDEO_PARTS,
       chart: 'mostPopular',
-      regionCode: REGION,
+      regionCode: getRegion(),
       maxResults: 24,
       videoCategoryId: categoryId,
       pageToken,
@@ -100,7 +100,7 @@ export async function searchAll(q, { type = 'video,channel', eventType, order, v
       order,
       videoDuration,
       publishedAfter,
-      regionCode: REGION,
+      regionCode: getRegion(),
       safeSearch: 'moderate',
       maxResults: 20,
       pageToken,
@@ -195,6 +195,35 @@ export async function fetchUploads(playlistId, pageToken) {
   const ids = (data.items || []).map((i) => i.contentDetails?.videoId)
   const vids = await hydrateVideos(ids)
   return { videos: vids, channels: [], next: data.nextPageToken || null }
+}
+
+// A channel's most-viewed videos (search ordered by view count: 100 units, cached 1h,
+// only fetched when someone picks "Popular" on a real channel).
+export async function fetchChannelPopular(channelId, pageToken) {
+  const data = await yt(
+    'search',
+    { part: 'snippet', channelId, type: 'video', order: 'viewCount', maxResults: 24, pageToken },
+    { ttl: TTL.search },
+  )
+  const ids = (data.items || []).map((i) => i.id?.videoId)
+  const vids = await hydrateVideos(ids)
+  return { videos: vids, channels: [], next: data.nextPageToken || null }
+}
+
+// A channel's public playlists (1 unit).
+export async function fetchChannelPlaylists(channelId, pageToken) {
+  const data = await yt(
+    'playlists',
+    { part: 'snippet,contentDetails', channelId, maxResults: 24, pageToken },
+    { ttl: TTL.channel },
+  )
+  const items = (data.items || []).map((p) => ({
+    id: p.id,
+    title: decode(p.snippet?.title || 'Playlist'),
+    count: p.contentDetails?.itemCount || 0,
+    thumb: p.snippet?.thumbnails?.medium?.url || p.snippet?.thumbnails?.default?.url || '',
+  }))
+  return { items, next: data.nextPageToken || null }
 }
 
 // YouTube retired the "related videos" API, so "Up next" blends the channel's

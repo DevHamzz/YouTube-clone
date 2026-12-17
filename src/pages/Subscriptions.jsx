@@ -17,11 +17,11 @@ export default function Subscriptions() {
   const quota = useQuota()
   const channels = state.subs.map(getChannel).filter(Boolean)
 
-  // Latest uploads of subscribed YouTube channels (2 cached units each, capped at 6 channels).
-  const ytIds = state.subs.filter((id) => !isStaticChannel(id) && /^UC[\w-]{22}$/.test(id)).slice(0, 6)
+  // Latest uploads of subscribed YouTube channels (2 cached units each, up to 12 channels, newest 8 per channel).
+  const ytIds = state.subs.filter((id) => !isStaticChannel(id) && /^UC[\w-]{22}$/.test(id)).slice(0, 12)
   const remote = useAsync(
     async () => {
-      const lists = await Promise.all(ytIds.map((id) => fetchUploads(uploadsId(id)).then((r) => r.videos).catch(() => [])))
+      const lists = await Promise.all(ytIds.map((id) => fetchUploads(uploadsId(id)).then((r) => r.videos.slice(0, 8)).catch(() => [])))
       return lists.flat()
     },
     [ytIds.join(',')],
@@ -59,6 +59,8 @@ export default function Subscriptions() {
       </ul>
       <h2 className="sect__title">Latest</h2>
       {remote.loading && <p className="comments__note">Checking for new uploads…</p>}
+      {!HAS_KEY && ytIds.length > 0 && <p className="comments__note">Add a YouTube API key to load the latest uploads of the real channels you follow.</p>}
+      {feed.length === 0 && !remote.loading && <p className="comments__note">No recent uploads from your channels yet.</p>}
       <div className="vgrid">{feed.map((v) => <VideoCard key={v.id} video={v} />)}</div>
     </div>
   )

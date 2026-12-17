@@ -6,6 +6,8 @@ import {
 import Knob from './Knob'
 import Thumbnail from './Thumbnail'
 import { formatDuration } from '../utils/format'
+import { saveProgress } from '../utils/progress'
+import { useStore } from '../store/StoreContext'
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2]
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
@@ -21,7 +23,9 @@ function loadVolume() {
 
 // A hardware-style player: bezel, screws, glass screen, brushed-metal control deck.
 // Mount with `key={video.id}` so all state resets when the video changes.
-export default function Player({ video, theater, onTheater, onEnded, autoplay }) {
+export default function Player({ video, theater, onTheater, onEnded, autoplay, start = 0 }) {
+  const { state } = useStore()
+  const lastSave = useRef(0)
   const deckRef = useRef(null)
   const vRef = useRef(null)
   const hoverRef = useRef(false)
@@ -32,7 +36,7 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay })
   const [dur, setDur] = useState(0)
   const [vol, setVol] = useState(loadVolume)
   const [muted, setMuted] = useState(false)
-  const [rate, setRate] = useState(1)
+  const [rate, setRate] = useState(() => Number(state.prefs?.speed) || 1)
   const [ready, setReady] = useState(false)
   const [buffering, setBuffering] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -58,6 +62,14 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay })
       /* ignore */
     }
   }, [vol, muted])
+
+  useEffect(
+    () => () => {
+      const v = vRef.current
+      if (v && !video.live) saveProgress(video.id, v.currentTime, v.duration)
+    },
+    [video.id, video.live],
+  )
 
   useEffect(() => {
     if (vRef.current) vRef.current.playbackRate = rate
@@ -211,8 +223,19 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay })
           onWaiting={() => setBuffering(true)}
           onCanPlay={() => setBuffering(false)}
           onLoadedData={() => setReady(true)}
-          onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
-          onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget
+            setDur(v.duration || 0)
+            if (start > 0 && Number.isFinite(v.duration) && start < v.duration - 2) v.currentTime = start
+          }}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget
+            setCur(v.currentTime)
+            if (!video.live && Date.now() - lastSave.current > 5000) {
+              lastSave.current = Date.now()
+              saveProgress(video.id, v.currentTime, v.duration)
+            }
+          }}
           onError={() => setFailed(true)}
           onEnded={() => onEnded?.()}
         />

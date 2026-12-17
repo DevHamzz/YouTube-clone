@@ -210,3 +210,12 @@ To reset local data (cache, quota counter, history…), clear this site's storag
 - Likes, subscriptions and comments you post are stored locally, not on YouTube. Writing to YouTube would need OAuth.
 - Demo-catalogue videos stream open-licence sample clips (Blender Foundation films from Google's sample bucket) as stand-ins.
 - Use of YouTube data is subject to the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service).
+
+## More features
+
+- **Continue watching** – how far you got in each video is remembered on your device (`neotube:progress`). Partly watched videos show a red progress bar on their thumbnail and appear in a "Continue watching" row on Home; opening one resumes where you stopped (finished videos, 95%+, are cleared).
+- **Subscriptions** – start empty for new visitors. Subscribe on any real channel page; the feed is built from the latest uploads of up to 12 subscribed channels.
+- **Settings** (`/settings`) – start playing automatically, autoplay next, default speed, captions, region for Trending, theme, and reset of "Not interested" choices.
+- **Share at a time** – the Share dialog has "Start at 2:35"; links look like `/watch?v=ID&t=155`.
+- **Channel pages** – Home, Videos (Latest / Popular – Popular asks YouTube for the most-viewed, ~100 quota units, cached), Shorts, Playlists (opens on YouTube) and About.
+- **Not interested** teaches the feed: the video is hidden and its channel and title topics are ranked lower. Press `/` or `Ctrl+K` to search.

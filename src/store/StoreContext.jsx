@@ -8,7 +8,7 @@ const DEFAULTS = {
   theme: 'light',
   collapsed: false,
   autoplay: true,
-  subs: ['codeme', 'lagosreel', 'afrobeatsnow', 'noorreminders', 'skitfactory'],
+  subs: [], // new visitors start with no subscriptions
   liked: [],
   disliked: [],
   watchLater: [],
@@ -22,12 +22,19 @@ const DEFAULTS = {
   replies: {},
   commentLikes: {},
   readNotifs: [],
+  prefs: { speed: 1, captions: false, autostart: true }, // playback settings
+  muted: { channels: {}, topics: {} }, // "Not interested" teaching: id/key → weight (0..1)
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS
+    if (!raw) return DEFAULTS
+    const saved = JSON.parse(raw)
+    // Older builds pre-filled five demo channels. If that untouched list is still there, clear it.
+    const OLD = ['codeme', 'lagosreel', 'afrobeatsnow', 'noorreminders', 'skitfactory']
+    if (Array.isArray(saved.subs) && saved.subs.length === OLD.length && OLD.every((x, i) => saved.subs[i] === x)) saved.subs = []
+    return { ...DEFAULTS, ...saved }
   } catch {
     return DEFAULTS
   }
@@ -60,6 +67,25 @@ function reducer(s, a) {
       return { ...s, history: s.history.filter((x) => x !== a.id) }
     case 'clearHistory':
       return { ...s, history: [] }
+    case 'pref':
+      return { ...s, prefs: { ...DEFAULTS.prefs, ...(s.prefs || {}), [a.key]: a.value } }
+    case 'notInterested': {
+      // Hide the video, and push down its channel and topic so the feed shifts away from them.
+      const m = s.muted || { channels: {}, topics: {} }
+      const bump = (o, k) => (k ? { ...o, [k]: Math.min(3, (o[k] || 0) + 1) } : o)
+      return {
+        ...s,
+        hidden: s.hidden.includes(a.id) ? s.hidden : [...s.hidden, a.id],
+        muted: { channels: bump(m.channels, a.channel), topics: (a.tokens || []).reduce((o, k) => bump(o, k), m.topics) },
+      }
+    }
+    case 'unmute': {
+      const m = s.muted || { channels: {}, topics: {} }
+      const drop = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== a.key))
+      return { ...s, muted: { channels: drop(m.channels), topics: drop(m.topics) } }
+    }
+    case 'resetMuted':
+      return { ...s, muted: { channels: {}, topics: {} } }
     case 'hide':
       return s.hidden.includes(a.id) ? s : { ...s, hidden: [...s.hidden, a.id] }
     case 'search':

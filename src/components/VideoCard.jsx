@@ -1,20 +1,24 @@
 import { Link } from 'react-router-dom'
 import { Clock, EyeOff, Share2, ListPlus, ListVideo } from 'lucide-react'
 import { useSaveDialog } from './SaveToPlaylist'
+import { useShare } from './ShareDialog'
 import { useEffect, useRef, useState } from 'react'
 import Thumbnail from './Thumbnail'
+import ProgressBar from './ProgressBar'
 import Avatar, { Verified } from './Avatar'
 import MenuButton from './MenuButton'
 import { getChannel } from '../data'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
-import { absoluteUrl, compact, copyText, formatDuration, timeAgo, viewsLabel } from '../utils/format'
+import { titleTopics } from '../utils/interests'
+import { compact, formatDuration, timeAgo, viewsLabel } from '../utils/format'
 
 export function useVideoMenu(video) {
   const { state, dispatch } = useStore()
   const toast = useToast()
   const saved = state.watchLater.includes(video.id)
   const { openSave } = useSaveDialog()
+  const { openShare } = useShare()
   const queued = state.queue?.includes(video.id)
   return [
     {
@@ -50,17 +54,14 @@ export function useVideoMenu(video) {
     {
       icon: <Share2 size={18} />,
       label: 'Share',
-      onClick: async () => {
-        const ok = await copyText(absoluteUrl(`/watch?v=${video.id}`))
-        toast(ok ? 'Link copied to clipboard' : 'Could not copy the link')
-      },
+      onClick: () => openShare(video),
     },
     { divider: true },
     {
       icon: <EyeOff size={18} />,
       label: 'Not interested',
       onClick: () => {
-        dispatch({ type: 'hide', id: video.id })
+        dispatch({ type: 'notInterested', id: video.id, channel: video.channel, tokens: titleTopics(video) })
         toast("Got it — we'll show fewer videos like this")
       },
     },
@@ -150,6 +151,7 @@ export default function VideoCard({ video }) {
         <Thumbnail video={video} />
         {hp.on && <Preview video={video} />}
         <TimeBadge video={video} />
+        <ProgressBar id={video.id} />
       </Link>
       <div className="vmeta">
         <Link to={`/channel/${ch.id}`} className="vmeta__avatar" aria-label={ch.name}>
