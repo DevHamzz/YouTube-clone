@@ -72,3 +72,32 @@ export function blurb(video) {
   const text = video?.yt ? parts[0] : parts[1] || parts[0]
   return (text || '').slice(0, 240)
 }
+
+// Save a file the app is allowed to hand out (our own demo clips) to the user's device.
+// Fetches it as a blob so the browser saves it instead of navigating away.
+export async function downloadFile(url, name) {
+  const save = (href) => {
+    const a = document.createElement('a')
+    a.href = href
+    a.download = name
+    document.body.append(a)
+    a.click()
+    a.remove()
+  }
+  try {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(String(res.status))
+    const href = URL.createObjectURL(await res.blob())
+    save(href)
+    setTimeout(() => URL.revokeObjectURL(href), 10000)
+    return true
+  } catch {
+    // The host may block cross-site fetches; fall back to a direct link.
+    try {
+      save(url)
+      return true
+    } catch {
+      return false
+    }
+  }
+}
