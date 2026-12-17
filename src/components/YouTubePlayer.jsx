@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Captions, ExternalLink, Keyboard, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
 import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
+import { saveProgress } from '../utils/progress'
+import { useStore } from '../store/StoreContext'
 
 const ORIGIN = 'https://www.youtube-nocookie.com'
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
@@ -27,7 +29,12 @@ export const SHORTCUTS = [
 //
 // Limits (set by YouTube, not us): quality can't be forced from outside the iframe,
 // and keys pressed while the video itself has focus are handled by YouTube's own player.
-export default function YouTubePlayer({ video, theater, onTheater, onEnded, autoplay, onNext, onPrev, mini }) {
+export default function YouTubePlayer({ video, theater, onTheater, onEnded, autoplay, onNext, onPrev, mini, start = 0 }) {
+  const { state, dispatch } = useStore()
+  const prefs = state.prefs || {}
+  const savedAt = useRef(0)
+  const speedSet = useRef(false)
+  const wantRate = useRef(null)
   const frame = useRef(null)
   const deck = useRef(null)
   const lastState = useRef(-1)
@@ -39,14 +46,9 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   const [help, setHelp] = useState(false)
   const [err, setErr] = useState(null) // YouTube error code (101/150 = embedding disabled, 100 = unavailable)
   const [pip, setPip] = useState(false)
-  const [cc, setCc] = useState(() => {
-    try {
-      return localStorage.getItem('neotube:cc') === '1'
-    } catch {
-      return false
-    }
-  })
-  const [startAt, setStartAt] = useState(0)
+  const cc = !!prefs.captions
+  const [startAt, setStartAt] = useState(Math.floor(start) || 0)
+  const [reloaded, setReloaded] = useState(false) // true after a caption reload (keep playing)
   const canPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window
   const [flash, setFlash] = useState('')
   const flashTimer = useRef(0)
@@ -70,7 +72,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     },
     [video.id, autoplay, cc],
   )
-  const src = useMemo(() => build({ start: startAt, auto: autoplay || startAt > 0 }), [build, startAt, autoplay])
+  const src = useMemo(() => build({ start: startAt, auto: reloaded || autoplay }), [build, startAt, autoplay, reloaded])
 
   const cmd = useCallback((func, args = []) => {
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), ORIGIN)
@@ -81,6 +83,15 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     clearTimeout(flashTimer.current)
     flashTimer.current = setTimeout(() => setFlash(''), 900)
   }, [])
+
+  // save position when leaving the page / unmounting
+  useEffect(
+    () => () => {
+      const L = live.current
+      if (!video.live) saveProgress(video.id, L.time, L.duration)
+    },
+    [video.id, video.live],
+  )
 
   useEffect(() => {
     const onMessage = (e) => {
@@ -103,6 +114,20 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         if (typeof info.volume === 'number') L.volume = info.volume
         if (typeof info.muted === 'boolean') L.muted = info.muted
         if (typeof info.playerState === 'number') L.playing = info.playerState === 1
+        // remember how far you got (every ~5s while playing, and when paused)
+        if (!video.live && L.duration > 30 && (Date.now() - savedAt.current > 5000 || (typeof info.playerState === 'number' && info.playerState !== 1))) {
+          savedAt.current = Date.now()
+          saveProgress(video.id, L.time, L.duration)
+        }
+        // apply the default speed once the player is up
+        if (!speedSet.current && typeof info.playerState === 'number' && info.playerState !== -1) {
+          speedSet.current = true
+          const want = Number(wantRate.current ?? prefs.speed) || 1
+          if (want !== 1 && RATES.includes(want)) {
+            frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [want] }), ORIGIN)
+            L.rate = want
+          }
+        }
         // re-render at most once per second (or when speed / play state change)
         setView((v) => {
           const sec = Math.floor(L.time)
@@ -190,16 +215,12 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
 
   const toggleCc = useCallback(() => {
     setStartAt(Math.floor(live.current.time))
-    setCc((v) => {
-      try {
-        localStorage.setItem('neotube:cc', v ? '0' : '1')
-      } catch {
-        /* ignore */
-      }
-      return !v
-    })
+    setReloaded(true)
+    wantRate.current = live.current.rate
+    speedSet.current = false // the reload resets speed; re-apply the current one
+    dispatch({ type: 'pref', key: 'captions', value: !cc })
     say('Captions on/off')
-  }, [say])
+  }, [say, dispatch, cc])
 
   // Chromium's Document Picture-in-Picture lets us float the real player in its own window.
   const openPip = useCallback(async () => {

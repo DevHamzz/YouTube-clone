@@ -217,3 +217,32 @@
   .listpage .plitem__move { position: absolute; right: 0; bottom: 0; display: flex; }
   .listpage .plitem .vrow--lg .vrow__body { padding-bottom: 36px; }
 }
+
+/* ── progress bar on thumbnails ── */
+.vprog { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0,0,0,.55); border-top: 2px solid #0B0B10; z-index: 3; pointer-events: none; }
+.vprog i { display: block; height: 100%; background: #B3171F; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* ── channel playlists grid ── */
+.plgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 18px; }
+.plgrid__link { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+.plgrid__link .vthumb { display: grid; place-items: center; }
+.plgrid__link .vthumb img { width: 100%; height: 100%; object-fit: cover; }
+.plgrid__link small { color: var(--ink-mute); font-weight: 600; }
+@media (max-width: 760px) { .plgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; } }
+
+/* ── share dialog ── */
+.sharebox { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 3px solid #0B0B10; border-radius: 10px; background: #FFF6E0; color: #0B0B10; font: 600 14px/1.2 inherit; box-shadow: inset 0 3px 0 rgba(0,0,0,.12); }
+.sharestart { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; font-weight: 700; cursor: pointer; }
+.sharestart input { width: 20px; height: 20px; accent-color: #B3171F; }
+.sharebtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* ── settings ── */
+.settings { max-width: 760px; }
+.setsec { padding: 6px 18px 10px; margin-bottom: 22px; }
+.setsec h2 { margin: 12px 0 4px; font-size: 18px; }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 2px dashed var(--border); }
+.setsec h2 + .setrow { border-top: 0; }
+.setrow p { margin: 3px 0 0; font-size: 13px; opacity: .75; }
+.setrow__ctl { flex: none; }
+.setsel { padding: 8px 10px; border: 3px solid #0B0B10; border-radius: 10px; background: #FFF6E0; color: #0B0B10; font-weight: 700; box-shadow: 3px 3px 0 #0B0B10; max-width: 46vw; }
+@media (max-width: 760px) { .setrow { align-items: flex-start; } }

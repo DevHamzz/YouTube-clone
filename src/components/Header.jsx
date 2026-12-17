@@ -42,9 +42,12 @@ export default function Header({ onMenu }) {
     const onKey = (e) => {
       const t = e.target
       const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
-      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+      const slash = e.key === '/' && !typing && !e.metaKey && !e.ctrlKey
+      const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
+      if (slash || ctrlK) {
         e.preventDefault()
-        inputRef.current?.focus()
+        setSearching(true) // on phones this opens the full-width search bar
+        setTimeout(() => (inputRef.current?.focus(), inputRef.current?.select()), 30)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -353,7 +356,7 @@ export default function Header({ onMenu }) {
                   </li>
                 )}
                 <li>
-                  <button type="button" className="menu__item" onClick={() => (close(), toast('Settings are not part of this demo'))}>
+                  <button type="button" className="menu__item" onClick={() => (close(), nav('/settings'))}>
                     <Settings size={18} /><span>Settings</span>
                   </button>
                 </li>

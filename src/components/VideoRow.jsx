@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import Thumbnail from './Thumbnail'
+import ProgressBar from './ProgressBar'
 import Avatar, { Verified } from './Avatar'
 import MenuButton from './MenuButton'
 import { Stats, TimeBadge, useVideoMenu } from './VideoCard'
@@ -20,6 +21,7 @@ export default function VideoRow({ video, size = 'sm', rank, onRemove, showDesc 
       <Link to={url} className="vthumb" aria-label={video.title}>
         <Thumbnail video={video} />
         <TimeBadge video={video} />
+        <ProgressBar id={video.id} />
       </Link>
       <div className="vrow__body">
         <h3 className="vrow__title clamp-2">

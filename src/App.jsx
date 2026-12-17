@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar'
 import BottomNav from './components/BottomNav'
 import Home from './pages/Home'
 import Watch from './pages/Watch'
+const Settings = lazy(() => import('./pages/Settings'))
 const Results = lazy(() => import('./pages/Results'))
 const Channel = lazy(() => import('./pages/Channel'))
 const Shorts = lazy(() => import('./pages/Shorts'))
@@ -15,6 +16,7 @@ const Trending = lazy(() => import('./pages/Trending'))
 const Playlist = lazy(() => import('./pages/Playlist'))
 import NotFound from './pages/NotFound'
 import { SaveDialogProvider } from './components/SaveToPlaylist'
+import { ShareProvider } from './components/ShareDialog'
 import { useStore } from './store/StoreContext'
 import { useMediaQuery } from './utils/hooks'
 import { useOnline } from './utils/pwa'
@@ -53,6 +55,7 @@ export default function App() {
 
   return (
     <SaveDialogProvider>
+    <ShareProvider>
     <div className="app">
       <a href="#main" className="skip">Skip to content</a>
       <Header onMenu={onMenu} />
@@ -77,6 +80,7 @@ export default function App() {
           <Route path="/watch-later" element={<LibraryList kind="watch-later" />} />
           <Route path="/liked" element={<LibraryList kind="liked" />} />
           <Route path="/playlist/:id" element={<Playlist />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/trending" element={<Trending />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -84,6 +88,7 @@ export default function App() {
       </main>
       <BottomNav />
     </div>
+    </ShareProvider>
     </SaveDialogProvider>
   )
 }

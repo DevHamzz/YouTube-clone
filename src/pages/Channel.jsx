@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BellRing, Calendar, Eye, Film, Info, Users } from 'lucide-react'
+import { BellRing, Calendar, Eye, Film, Info, ListVideo, Users } from 'lucide-react'
 import Art from '../components/Art'
 import Avatar, { Verified } from '../components/Avatar'
 import EmptyState from '../components/EmptyState'
@@ -9,15 +9,15 @@ import VideoCard from '../components/VideoCard'
 import { channelVideos, getChannel, isStaticChannel } from '../data'
 import { HAS_KEY } from '../api/config'
 import { useQuota } from '../api/quota'
-import { fetchChannel, fetchUploads, uploadsId } from '../api/service'
-import { usePaged } from '../api/hooks'
+import { fetchChannel, fetchChannelPlaylists, fetchChannelPopular, fetchUploads, uploadsId } from '../api/service'
+import { useAsync, usePaged } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { blurb, compact, subsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
 
-const TABS = ['Home', 'Videos', 'About']
-const SORTS = ['Latest', 'Popular', 'Oldest']
+const TABS = ['Home', 'Videos', 'Shorts', 'Playlists', 'About']
+const SORTS = ['Latest', 'Popular']
 const YT_CHANNEL = /^UC[\w-]{22}$/
 
 export default function Channel() {
@@ -58,18 +58,27 @@ export default function Channel() {
 
   const uploads = usePaged((token) => fetchUploads(uploadsId(id), token), [id, apiReady], apiReady && status !== 'missing')
 
+  // "Popular" on a real channel asks YouTube for its most-viewed videos (not just sorting
+  // what's loaded). Only runs once that sort is picked, and only on the Videos tab.
+  const popularOn = apiReady && status !== 'missing' && tab === 'Videos' && sort === 'Popular'
+  const popular = usePaged((token) => fetchChannelPopular(id, token), [id, popularOn], popularOn)
+  const playlists = useAsync(() => fetchChannelPlaylists(id), [id, apiReady, tab], apiReady && status !== 'missing' && tab === 'Playlists')
+
   const vids = useMemo(() => {
     const base = isStatic ? channelVideos(id) : uploads.videos
     return base.filter((v) => !state.hidden.includes(v.id))
   }, [isStatic, id, uploads.videos, state.hidden])
 
+  const shortsList = useMemo(() => vids.filter((v) => !v.live && v.duration > 0 && v.duration <= 60), [vids])
+
   const sorted = useMemo(() => {
+    if (sort === 'Popular' && !isStatic && popular.videos.length) return popular.videos.filter((v) => !state.hidden.includes(v.id))
     const l = [...vids]
     if (sort === 'Latest') l.sort((a, b) => a.days - b.days)
     if (sort === 'Popular') l.sort((a, b) => b.views - a.views)
-    if (sort === 'Oldest') l.sort((a, b) => b.days - a.days)
     return l
-  }, [vids, sort])
+  }, [vids, sort, isStatic, popular.videos, state.hidden])
+  const pager = sort === 'Popular' && !isStatic && popular.videos.length ? popular : uploads
 
   if (status === 'loading') {
     return (
@@ -167,10 +176,10 @@ export default function Channel() {
           {sorted.length ? (
             <>
               <div className="vgrid">{sorted.map((v) => <VideoCard key={v.id} video={v} />)}</div>
-              {!isStatic && uploads.next && (
+              {!isStatic && pager.next && (
                 <div className="loadmore">
-                  <button type="button" className="keycap keycap--blue" disabled={uploads.more} onClick={uploads.loadMore}>
-                    {uploads.more ? 'Loading…' : 'Load more videos'}
+                  <button type="button" className="keycap keycap--blue" disabled={pager.more} onClick={pager.loadMore}>
+                    {pager.more ? 'Loading…' : 'Load more videos'}
                   </button>
                 </div>
               )}
@@ -179,6 +188,39 @@ export default function Channel() {
             <EmptyState title="No videos yet" text="This channel hasn't uploaded anything." />
           )}
         </>
+      )}
+
+      {tab === 'Shorts' && (
+        shortsList.length ? (
+          <div className="vgrid">{shortsList.map((v) => <VideoCard key={v.id} video={v} />)}</div>
+        ) : (
+          <EmptyState title="No Shorts found" text={isStatic ? 'This channel has no Shorts.' : 'None of the loaded uploads are Shorts (60 seconds or less). Open the Videos tab and load more to look further back.'} />
+        )
+      )}
+
+      {tab === 'Playlists' && (
+        isStatic || !apiReady ? (
+          <EmptyState title="No playlists" text="This channel hasn't made any public playlists." />
+        ) : playlists.loading ? (
+          <p className="comments__note">Loading playlists…</p>
+        ) : (playlists.data?.items || []).length ? (
+          <ul className="plgrid">
+            {playlists.data.items.map((p) => (
+              <li key={p.id} className="plgrid__item">
+                <a href={`https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`} target="_blank" rel="noopener noreferrer" className="plgrid__link">
+                  <span className="vthumb">
+                    {p.thumb ? <img src={p.thumb} alt="" loading="lazy" /> : <ListVideo size={40} />}
+                    <span className="badge badge--time">{p.count} videos</span>
+                  </span>
+                  <strong className="clamp-2">{p.title}</strong>
+                  <small>Opens on YouTube</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="No playlists" text="This channel hasn't made any public playlists." />
+        )
       )}
 
       {tab === 'About' && (

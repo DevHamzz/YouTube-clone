@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, ThumbsUp, X, ArrowUp, ListPlus } from 'lucide-react'
 import Player from '../components/Player'
 import YouTubePlayer from '../components/YouTubePlayer'
+import { useShare } from '../components/ShareDialog'
+import { getProgress, ratio } from '../utils/progress'
 import Comments from '../components/Comments'
 import Avatar, { Verified } from '../components/Avatar'
 import Switch from '../components/Switch'
@@ -19,7 +21,7 @@ import { fetchRelated } from '../api/service'
 import { useAsync, useVideo } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
-import { absoluteUrl, compact, copyText, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
+import { compact, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
 
 const RICH = /(#[\p{L}\p{N}_]{2,}|(?:\d{1,2}:)?\d{1,2}:\d{2}\b)/gu
@@ -194,6 +196,7 @@ export default function Watch() {
   const [theater, setTheater] = useState(false)
 
   const { openSave } = useSaveDialog()
+  const { openShare } = useShare()
 
   const id = params.get('v')
   const listId = params.get('list')
@@ -208,6 +211,14 @@ export default function Watch() {
   const goNext = () => (nextId ? goTo(nextId) : queueNext ? nav(`/watch?v=${queueNext}`) : null)
   const { video, loading } = useVideo(id)
   const ch = video ? getChannel(video.channel) : null
+  // Where to start: an explicit ?t= link wins, otherwise pick up where you left off.
+  const tParam = params.get('t')
+  const startAt = useMemo(() => {
+    const t = parseInt(tParam, 10)
+    if (Number.isFinite(t) && t > 0) return t
+    const p = id ? getProgress(id) : null
+    return p && ratio(p) > 0 ? p.t : 0
+  }, [id, tParam])
   useDocumentTitle(video?.title)
 
   useEffect(() => {
@@ -249,10 +260,7 @@ export default function Watch() {
   const saved = state.watchLater.includes(video.id) || (state.playlists || []).some((p) => p.videos.includes(video.id))
   const likeCount = (video.likes ?? Math.round(video.views * 0.032)) + (liked ? 1 : 0)
 
-  const share = async () => {
-    const ok = await copyText(absoluteUrl(`/watch?v=${video.id}`))
-    toast(ok ? 'Link copied to clipboard' : 'Could not copy the link')
-  }
+  const share = () => openShare(video, { time: video.live ? 0 : playerBus.time() })
 
   const PlayerComponent = video.yt ? YouTubePlayer : Player
   const player = (
@@ -261,7 +269,8 @@ export default function Watch() {
       video={video}
       theater={theater}
       onTheater={() => setTheater((t) => !t)}
-      autoplay
+      autoplay={state.prefs?.autostart !== false}
+      start={startAt}
       onNext={goNext}
       onPrev={() => goTo(prevId)}
       onEnded={() => (nextId || queueNext ? goNext() : !inList && state.autoplay && rel[0] && nav(`/watch?v=${rel[0].id}`))}

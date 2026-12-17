@@ -10,6 +10,7 @@ import { useQuota } from '../api/quota'
 import { fetchPersonalized, fetchSource, sourceForChip } from '../api/service'
 import { useAsync, usePaged } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
+import { useAllProgress, ratio } from '../utils/progress'
 import { buildProfile, rankFeed } from '../utils/interests'
 import { useDebouncedValue, useDocumentTitle, useFakeLoading } from '../utils/hooks'
 
@@ -35,14 +36,27 @@ export default function Home() {
 
   // ── personalisation (only on the "All" feed) ──
   const profile = useMemo(
-    () => buildProfile({ searchLog: state.searchLog, history: state.history, liked: state.liked, subs: state.subs }),
-    [state.searchLog, state.history, state.liked, state.subs],
+    () => buildProfile({ searchLog: state.searchLog, history: state.history, liked: state.liked, subs: state.subs, muted: state.muted }),
+    [state.searchLog, state.history, state.liked, state.subs, state.muted],
   )
-  const tuned = profile.active && chip === 'All'
+  const tuned = (profile.active || profile.hasMuted) && chip === 'All'
   const topQueries = profile.topics.slice(0, 2).map((t) => t.q)
   const topKey = topQueries.join('|')
-  const personal = useAsync(() => fetchPersonalized(topQueries), [topKey, apiReady], live && tuned && dChip === 'All')
-  const waitingPersonal = live && tuned && dChip === 'All' && personal.loading
+  const personal = useAsync(() => fetchPersonalized(topQueries), [topKey, apiReady], live && tuned && profile.active && dChip === 'All')
+  const waitingPersonal = live && tuned && profile.active && dChip === 'All' && personal.loading
+
+  // "Continue watching": videos you started but didn't finish, most recent first.
+  const prog = useAllProgress()
+  const resume = useMemo(
+    () =>
+      Object.entries(prog)
+        .filter(([id, p]) => ratio(p) > 0 && !state.hidden.includes(id))
+        .sort((a, b) => b[1].at - a[1].at)
+        .map(([id]) => getVideo(id))
+        .filter(Boolean)
+        .slice(0, 6),
+    [prog, state.hidden],
+  )
 
   const loading = live ? chip !== dChip || paged.loading || waitingPersonal : fakeLoading
 
@@ -108,6 +122,15 @@ export default function Home() {
     <>
       {!live && chip !== 'Watched' && <ApiNotice error={paged.error} />}
       <ChipBar chips={CHIPS} active={chip} onChange={setChip} />
+
+      {chip === 'All' && resume.length > 0 && (
+        <section className="shelf" aria-label="Continue watching">
+          <div className="shelf__head"><h2 className="sect__title">Continue watching</h2></div>
+          <div className="vgrid vgrid--shelf">
+            {resume.map((v) => <VideoCard key={v.id} video={v} />)}
+          </div>
+        </section>
+      )}
 
       {loading ? (
         <div className="vgrid">
