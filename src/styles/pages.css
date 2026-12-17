@@ -97,7 +97,7 @@
 /* ───────── Mobile pass ───────── */
 @media (max-width: 760px) {
   /* Shorts: edge-to-edge, controls float over the video */
-  .shorts { margin: -14px -12px 0; height: calc(100vh - var(--header-h) - 68px); height: calc(100dvh - var(--header-h) - 68px); }
+  .shorts { margin: -14px -14px 0; height: calc(100vh - var(--header-h) - 68px); height: calc(100dvh - var(--header-h) - 68px); }
   .short { position: relative; padding: 0; gap: 0; }
   .phone { width: 100%; height: 100%; aspect-ratio: auto; padding: 0; border: 0; border-radius: 0; background: #000; box-shadow: none; }
   .phone__speaker { display: none; }
