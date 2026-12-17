@@ -123,7 +123,7 @@ export default function Home() {
       ) : (
         <>
           <div className="vgrid">
-            {shown.map((v) => <VideoCard key={v.id} video={v} reason={tuned ? why.get(v.id) : undefined} />)}
+            {shown.map((v) => <VideoCard key={v.id} video={v} />)}
           </div>
           {autoMore && <div ref={sentinel} className="sentinel" aria-hidden="true" />}
           {live && src.kind === 'search' && paged.next && (

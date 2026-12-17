@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Clock, EyeOff, Share2, ListPlus, ListVideo, Sparkles } from 'lucide-react'
+import { Clock, EyeOff, Share2, ListPlus, ListVideo } from 'lucide-react'
 import { useSaveDialog } from './SaveToPlaylist'
 import { useEffect, useRef, useState } from 'react'
 import Thumbnail from './Thumbnail'
@@ -138,7 +138,7 @@ function Preview({ video }) {
   return <video className="vthumb__preview" src={video.src} autoPlay muted loop playsInline preload="none" />
 }
 
-export default function VideoCard({ video, reason }) {
+export default function VideoCard({ video }) {
   const hp = useHoverPreview(video)
   const ch = getChannel(video.channel)
   const menu = useVideoMenu(video)
@@ -166,11 +166,6 @@ export default function VideoCard({ video, reason }) {
           <p className="vmeta__stats">
             <Stats video={video} />
           </p>
-          {reason && (
-            <p className="vmeta__why clamp-1" title={`Because you searched “${reason}”`}>
-              <Sparkles size={12} aria-hidden="true" /> Because you searched “{reason}”
-            </p>
-          )}
         </div>
         <MenuButton items={menu} />
       </div>

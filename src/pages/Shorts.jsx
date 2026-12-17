@@ -60,7 +60,7 @@ function ShortPlayer({ item, muted }) {
   )
 }
 
-function Short({ item, active, muted, onToggleMute, reason }) {
+function Short({ item, active, muted, onToggleMute }) {
   const ch = getChannel(item.channel)
   const { state, dispatch } = useStore()
   const toast = useToast()
@@ -87,7 +87,6 @@ function Short({ item, active, muted, onToggleMute, reason }) {
           <div className="phone__glass" aria-hidden="true" />
           <div className="phone__info">
             {yt && <p className="phone__title clamp-2">{item.title}</p>}
-            {reason && <p className="phone__why clamp-1">Because you searched “{reason}”</p>}
             <div className="phone__row">
               <Link to={`/channel/${ch.id}`} className="phone__ch">
                 <Avatar channel={ch} size={32} />
@@ -269,7 +268,7 @@ export default function Shorts() {
       <div className="shorts">
         <div className="shorts__feed" ref={feedRef}>
           {items.map((s, i) => (
-            <Short key={s.id} item={s} active={i === index} muted={muted} reason={why.get(s.id)} onToggleMute={() => setMuted((m) => !m)} />
+            <Short key={s.id} item={s} active={i === index} muted={muted} onToggleMute={() => setMuted((m) => !m)} />
           ))}
         </div>
         <div className="shorts__nav">
