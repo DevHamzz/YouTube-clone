@@ -21,7 +21,7 @@ import { fetchRelated } from '../api/service'
 import { useAsync, useVideo } from '../api/hooks'
 import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
-import { compact, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
+import { compact, downloadFile, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
 
 const RICH = /(#[\p{L}\p{N}_]{2,}|(?:\d{1,2}:)?\d{1,2}:\d{2}\b)/gu
@@ -339,11 +339,21 @@ export default function Watch() {
               <button type="button" className="keycap keycap--paper" aria-pressed={saved} onClick={() => openSave(video)}>
                 <Bookmark size={18} /> <span>{saved ? 'Saved' : 'Save'}</span>
               </button>
-              {!video.yt && (
-                <button type="button" className="keycap keycap--paper watch__dl" onClick={() => toast('Download started (demo)')}>
-                  <Download size={18} /> <span>Download</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className="keycap keycap--paper watch__dl"
+                onClick={async () => {
+                  if (video.yt) {
+                    toast('YouTube videos can’t be downloaded here — YouTube only allows offline saving in its own app. Use Save for later instead.')
+                    return
+                  }
+                  toast('Starting download…')
+                  const name = `${video.title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'video'}.mp4`
+                  toast((await downloadFile(video.src, name)) ? 'Saved to your downloads' : 'Could not download this video')
+                }}
+              >
+                <Download size={18} /> <span>Download</span>
+              </button>
             </div>
           </div>
 
