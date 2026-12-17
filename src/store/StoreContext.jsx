@@ -69,13 +69,10 @@ function reducer(s, a) {
         searchLog: [{ q: a.q, t: a.t || Date.now() }, ...(s.searchLog || [])].slice(0, 200),
       }
     case 'removeSearch':
-      return {
-        ...s,
-        searches: s.searches.filter((x) => x !== a.q),
-        searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== topicKey(a.q)),
-      }
+      // Only the visible recent-search list changes; the interest log behind the feed is kept.
+      return { ...s, searches: s.searches.filter((x) => x !== a.q) }
     case 'clearSearches':
-      return { ...s, searches: [], searchLog: [] }
+      return { ...s, searches: [] }
     case 'forgetTopic': // drop every logged search that belongs to a topic
       return { ...s, searchLog: (s.searchLog || []).filter((x) => topicKey(x.q) !== a.key) }
     case 'plCreate': {

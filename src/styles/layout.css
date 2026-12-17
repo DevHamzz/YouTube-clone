@@ -133,3 +133,34 @@
   .search__mic { display: none; }
   .toasts { bottom: 84px; left: 14px; }
 }
+
+/* ───────── Mobile pass ───────── */
+.search__open, .search__back { display: none; }
+@media (max-width: 760px) {
+  /* search becomes an icon; tapping it takes over the whole header */
+  .header > .search { display: none; }
+  .search__open { display: grid; margin-left: auto; }
+  .header.is-searching > .header__left,
+  .header.is-searching > .header__right,
+  .header.is-searching > .search__open { display: none; }
+  .header.is-searching > .search { display: flex; flex: 1; max-width: none; margin: 0; gap: 8px; }
+  .header.is-searching .search__back { display: grid; flex: none; }
+  .header.is-searching .search__field { height: 44px; }
+  .header.is-searching .suggest { position: fixed; left: 8px; right: 8px; top: calc(var(--header-h) + 6px); width: auto; max-height: calc(100dvh - var(--header-h) - 90px); overflow: auto; }
+  .main { padding-left: 12px; padding-right: 12px; }
+  .chipbar { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+}
+@media (max-width: 380px) {
+  .header { gap: 6px; padding: 0 8px; }
+  .header__left .keycap, .header__right .keycap, .search__open { width: 40px; min-width: 40px; }
+}
+@media (pointer: coarse) {
+  .vmeta__ch, .vrow__channel, .owner__name { min-height: 32px; display: inline-flex; align-items: center; }
+  .desc__ts { min-height: 32px; padding: 0 4px; }
+  .scrub { height: 32px; }
+}
+@media (max-width: 760px) {
+  /* header popovers become full-width sheets under the header */
+  .pop__panel.notifs { position: fixed; top: calc(var(--header-h) + 8px); left: 8px; right: 8px; width: auto; max-width: none; max-height: calc(100dvh - var(--header-h) - 96px); overflow: auto; }
+  .pop__panel.menu--wide { position: fixed; top: calc(var(--header-h) + 8px); right: 8px; left: auto; width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - var(--header-h) - 96px); overflow: auto; }
+}

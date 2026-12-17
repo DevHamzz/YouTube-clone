@@ -110,7 +110,7 @@ The Home feed learns from what you search most, entirely on your device (localSt
 - **Softer signals:** words in videos you liked or watched, and channels you subscribe to.
 - **How it shows up:** the top two topics are searched on YouTube and blended into the first page of the *All* feed (two matching videos, then one general pick, never three from the same channel in a row). Matching cards say "Because you searched …". Later pages append unchanged so scrolling never jumps.
 - **Quota cost:** at most 2 searches (about 200 units) per hour, cached; skipped entirely once 6,000 units are used for the day, after which the feed is only re-ranked. Demo mode re-ranks the built-in catalogue the same way.
-- **Always on:** there is no switch. The feed is always based on your searches; removing a recent search (the × in the search box) makes the feed forget that topic. The search box also suggests your own frequent searches first.
+- **Always on:** there is no switch. The feed is always based on your searches; clearing or removing recent searches only tidies the list in the search box - the feed keeps your interests (they fade on their own as searches get older). The search box also suggests your own frequent searches first.
 
 Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/api/service.js`.
 
@@ -138,6 +138,10 @@ Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/
 - **Blocked videos:** if the owner disallows embedding (YouTube errors 101/150) or the video is gone (100), the player shows a clear message with a "Watch on YouTube" button.
 - **Comments:** sort by Top, Newest or Most liked.
 - **Accessibility and speed:** pages load on demand (smaller first load), focus moves to the page after navigation with a screen-reader announcement, the Save dialog traps and restores focus, and reduced-motion is respected.
+
+## Mobile
+
+Checked from 320px phones to desktop. On phones: search collapses to an icon that opens a full-width search bar (with suggestions); Shorts go full-screen with the controls floating over the video; Notifications and the account menu open as full-width sheets; the Save dialog is a bottom sheet; history, liked, watch-later and playlist rows are compact (thumbnail left, text right); Library shelves are two across; filters stack into two columns; the mini-player sits above the bottom bar; hover previews are off on touch screens.
 
 ## Design system
 

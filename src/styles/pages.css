@@ -93,3 +93,35 @@
   .shorts__nav { display: none; }
   .rail .keycap { width: 44px; height: 44px; min-height: 44px; }
 }
+
+/* ───────── Mobile pass ───────── */
+@media (max-width: 760px) {
+  /* Shorts: edge-to-edge, controls float over the video */
+  .shorts { margin: -14px -12px 0; height: calc(100vh - var(--header-h) - 68px); height: calc(100dvh - var(--header-h) - 68px); }
+  .short { position: relative; padding: 0; gap: 0; }
+  .phone { width: 100%; height: 100%; aspect-ratio: auto; padding: 0; border: 0; border-radius: 0; background: #000; box-shadow: none; }
+  .phone__speaker { display: none; }
+  .phone__screen { border: 0; border-radius: 0; }
+  .rail { position: absolute; right: 8px; bottom: 76px; z-index: 6; padding: 0; gap: 12px; color: #fff; text-shadow: 0 1px 3px #000; }
+  .phone__info { right: 70px; bottom: 28px; }
+  .phone__progress { bottom: 0; }
+
+  /* lists: thumbnail left, text right (history, liked, watch later, playlists) */
+  .listpage .vrow--lg { grid-template-columns: minmax(120px, 42%) minmax(0, 1fr) auto; }
+  .listpage .vrow--lg .vthumb { grid-column: auto; }
+  .listpage .vrow--lg .vrow__body { grid-column: auto; grid-row: auto; }
+  .listpage .vrow--lg .vrow__actions { grid-column: auto; grid-row: auto; align-self: start; }
+  .listpage .vrow--lg .vrow__title { font-size: 15px; }
+  .listpage .vrow--lg .vrow__desc { display: none; }
+  .listpage .vrow__channel { margin: 4px 0; font-size: 13px; }
+
+  /* library shelves: two across */
+  .vgrid--shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .vgrid--shelf .vmeta__title { font-size: 14px; }
+}
+
+@media (max-width: 760px) {
+  .listpage .vrow--lg { grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); }
+  .listpage .vrow--lg .vrow__actions { position: absolute; top: -4px; right: -6px; flex-direction: column; align-items: center; gap: 0; }
+  .listpage .vrow--lg .vrow__title { padding-right: 40px; }
+}

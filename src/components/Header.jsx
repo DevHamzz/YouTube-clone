@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import {
   Bell, Clock, History, Keyboard, Menu, Mic, Moon, Plus, Radio, Search, Settings, Sun, ThumbsUp, Upload, Video, X,
-  Download,
+  Download, ArrowLeft,
 } from 'lucide-react'
 import Logo from './Logo'
 import Avatar from './Avatar'
@@ -27,6 +27,7 @@ export default function Header({ onMenu }) {
   const current = loc.pathname === '/results' ? params.get('search_query') || '' : ''
   const [q, setQ] = useState(current)
   const [focus, setFocus] = useState(false)
+  const [searching, setSearching] = useState(false) // mobile: full-width search mode
   const [listening, setListening] = useState(false)
   const inputRef = useRef(null)
   const boxRef = useRef(null)
@@ -75,6 +76,7 @@ export default function Header({ onMenu }) {
     lastGo.current = { q: t.toLowerCase(), at: now }
     dispatch({ type: 'search', q: t, t: Date.now() })
     setFocus(false)
+    setSearching(false)
     inputRef.current?.blur()
     nav(`/results?search_query=${encodeURIComponent(t)}`)
   }
@@ -108,7 +110,7 @@ export default function Header({ onMenu }) {
   const night = state.theme === 'night'
 
   return (
-    <header className="header">
+    <header className={`header ${searching ? 'is-searching' : ''}`}>
       <div className="header__left">
         <button type="button" className="keycap keycap--paper keycap--icon" aria-label="Toggle navigation menu" onClick={onMenu}>
           <Menu size={22} />
@@ -125,6 +127,14 @@ export default function Header({ onMenu }) {
           go(q)
         }}
       >
+        <button
+          type="button"
+          className="keycap keycap--paper keycap--icon search__back"
+          aria-label="Close search"
+          onClick={() => (setSearching(false), setFocus(false))}
+        >
+          <ArrowLeft size={22} />
+        </button>
         <div className="search__field inset">
           <input
             ref={inputRef}
@@ -184,6 +194,18 @@ export default function Header({ onMenu }) {
           </ul>
         )}
       </form>
+
+      <button
+        type="button"
+        className="keycap keycap--blue keycap--icon search__open"
+        aria-label="Search"
+        onClick={() => {
+          setSearching(true)
+          setTimeout(() => inputRef.current?.focus(), 30)
+        }}
+      >
+        <Search size={20} />
+      </button>
 
       <div className="header__right">
         <button
