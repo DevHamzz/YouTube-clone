@@ -110,7 +110,7 @@ The Home feed learns from what you search most, entirely on your device (localSt
 - **Softer signals:** words in videos you liked or watched, and channels you subscribe to.
 - **How it shows up:** the top two topics are searched on YouTube and blended into the first page of the *All* feed (two matching videos, then one general pick, never three from the same channel in a row). Matching cards say "Because you searched …". Later pages append unchanged so scrolling never jumps.
 - **Quota cost:** at most 2 searches (about 200 units) per hour, cached; skipped entirely once 6,000 units are used for the day, after which the feed is only re-ranked. Demo mode re-ranks the built-in catalogue the same way.
-- **Always on:** there is no switch. The feed is always based on your searches; removing a recent search (the × in the search box) makes the feed forget that topic. The search box also suggests your own frequent searches first.
+- **Always on:** there is no switch. The feed is always based on your searches; clearing or removing recent searches only tidies the list in the search box - the feed keeps your interests (they fade on their own as searches get older). The search box also suggests your own frequent searches first.
 
 Code: `src/utils/interests.js` (profile + ranking), `fetchPersonalized` in `src/api/service.js`.
 
