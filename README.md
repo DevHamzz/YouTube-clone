@@ -223,3 +223,10 @@ To reset local data (cache, quota counter, history…), clear this site's storag
 - **Your activity** (`/activity`) – watch time for the last 7 days, all-time total and most-watched channels, calculated on-device.
 - **Sleep timer** on the watch page pauses playback after 15–60 minutes.
 - **Backup / restore** (Settings → Your data) exports subscriptions, playlists, history, preferences and progress to one JSON file and restores it on any device.
+
+## SEO & Google Search Console
+
+- `public/robots.txt`, a build-generated `sitemap.xml` (fresh `lastmod` each deploy), favicon (`.ico` + 48px PNG), canonical URLs, Open Graph/Twitter tags and JSON-LD (`WebSite` with sitelinks search box, `WebApplication`; `VideoObject` on real YouTube watch pages) are included. Personal pages (library, history, settings, uploads, activity…) are `noindex`.
+- **Verify the site in Google Search Console:** add the property, choose *HTML tag*, copy the `content="…"` value and set it in Vercel as `VITE_GSC_VERIFICATION` (then redeploy). The tag is added to `<head>` automatically. For Bing use `VITE_BING_VERIFICATION`. Then submit `https://YOUR-SITE/sitemap.xml` under *Sitemaps*.
+- Using a custom domain? Set `VITE_SITE_URL=https://your-domain.com` so the sitemap, canonicals and structured data follow it.
+- This is a client-rendered app: Google runs the JavaScript to read titles and descriptions, but individual video pages are only discovered through links, not the sitemap.

@@ -19,6 +19,7 @@ const Playlist = lazy(() => import('./pages/Playlist'))
 import NotFound from './pages/NotFound'
 import { SaveDialogProvider } from './components/SaveToPlaylist'
 import { ShareProvider } from './components/ShareDialog'
+import { RouteSeo } from './utils/seo'
 import { useStore } from './store/StoreContext'
 import { useMediaQuery } from './utils/hooks'
 import { useOnline } from './utils/pwa'
@@ -69,6 +70,7 @@ export default function App() {
       )}
       <div className="sr-only" role="status" aria-live="polite">{announce}</div>
       <main id="main" ref={mainRef} tabIndex={-1} className={`main main--${mode === 'drawer' ? 'none' : mode}`}>
+        <RouteSeo />
         <Suspense fallback={<div className="route-wait" role="status" aria-label="Loading page"><div className="skel" /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />

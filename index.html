@@ -8,6 +8,10 @@
     <meta name="description" content="NeuTube is a bold, tactile video app: browse real YouTube videos and Shorts, search with filters, build playlists, queue what's next and install it on your phone." />
     <link rel="canonical" href="https://devhamz-youtube.vercel.app/" />
     <meta name="application-name" content="NeuTube" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="keywords" content="NeuTube, video player, YouTube, Shorts, playlists, trending videos, watch later" />
+    <meta name="color-scheme" content="light dark" />
 
     <!-- Link previews (WhatsApp, Telegram, Discord, Slack, X, iMessage, LinkedIn…) -->
     <meta property="og:type" content="website" />
@@ -26,6 +30,8 @@
     <meta name="twitter:description" content="Real YouTube videos and Shorts in a bold, tactile player. Playlists, queue, offline app." />
     <meta name="twitter:image" content="https://devhamz-youtube.vercel.app/og-image.png" />
     <meta name="twitter:image:alt" content="NeuTube logo and tagline" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -41,6 +47,37 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://devhamz-youtube.vercel.app/#website",
+            "url": "https://devhamz-youtube.vercel.app/",
+            "name": "NeuTube",
+            "description": "A bold, tactile video app: browse real YouTube videos and Shorts, search, build playlists and install it on your phone.",
+            "inLanguage": "en",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": { "@type": "EntryPoint", "urlTemplate": "https://devhamz-youtube.vercel.app/results?q={search_term_string}" },
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://devhamz-youtube.vercel.app/#app",
+            "name": "NeuTube",
+            "url": "https://devhamz-youtube.vercel.app/",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript",
+            "image": "https://devhamz-youtube.vercel.app/og-image.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
@@ -51,6 +88,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px">
+        <h1>NeuTube</h1>
+        <p>NeuTube is a bold, tactile video app: browse real YouTube videos and Shorts, search with filters, build playlists, queue videos and install it on your phone.</p>
+        <p>It needs JavaScript to run — please turn it on in your browser.</p>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/shorts">Shorts</a></li>
+          <li><a href="/trending">Trending</a></li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

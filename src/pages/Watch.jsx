@@ -25,6 +25,7 @@ import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { compact, downloadFile, formatDuration, subsLabel, timeAgo, viewsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
+import { useVideoSeo } from '../utils/seo'
 
 const RICH = /(#[\p{L}\p{N}_]{2,}|(?:\d{1,2}:)?\d{1,2}:\d{2}\b)/gu
 const stop = (e) => e.stopPropagation()
@@ -224,6 +225,7 @@ export default function Watch() {
     return p && ratio(p) > 0 ? p.t : 0
   }, [id, tParam])
   useDocumentTitle(video?.title)
+  useVideoSeo(video)
 
   useEffect(() => {
     if (!video) return
