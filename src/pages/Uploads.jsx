@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Trash2, Upload } from 'lucide-react'
+import { Download, Pencil, Trash2, Upload } from 'lucide-react'
 import EmptyState from '../components/EmptyState'
 import { useToast } from '../store/ToastContext'
 import { downloadFile, formatDuration } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
-import { addLocalVideo, getLocalRecord, removeLocalVideo, sizeLabel, useLocalVideos, MAX_BYTES } from '../utils/localVideos'
+import { addLocalVideo, getLocalRecord, removeLocalVideo, renameLocalVideo, sizeLabel, useLocalVideos, MAX_BYTES } from '../utils/localVideos'
 
 export default function Uploads() {
   useDocumentTitle('Your videos')
@@ -77,6 +77,17 @@ export default function Uploads() {
             </div>
             <div className="uplist__actions">
               <button type="button" className="keycap keycap--blue keycap--sm" onClick={() => save(it)}><Download size={16} /> Download</button>
+              <button
+                type="button"
+                className="keycap keycap--paper keycap--sm keycap--icon"
+                aria-label={`Rename ${it.title}`}
+                onClick={async () => {
+                  const t = window.prompt('Video title', it.title)
+                  if (t && t.trim()) await renameLocalVideo(it.id, t)
+                }}
+              >
+                <Pencil size={16} />
+              </button>
               <button
                 type="button"
                 className="keycap keycap--paper keycap--sm keycap--icon"

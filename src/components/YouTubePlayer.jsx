@@ -3,6 +3,7 @@ import { Captions, ExternalLink, Keyboard, Pause, PictureInPicture2, Play, Recta
 import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
 import { saveProgress } from '../utils/progress'
+import { addWatch } from '../utils/activity'
 import { useStore } from '../store/StoreContext'
 
 const ORIGIN = 'https://www.youtube-nocookie.com'
@@ -116,6 +117,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         if (typeof info.playerState === 'number') L.playing = info.playerState === 1
         // remember how far you got (every ~5s while playing, and when paused)
         if (!video.live && L.duration > 30 && (Date.now() - savedAt.current > 5000 || (typeof info.playerState === 'number' && info.playerState !== 1))) {
+          if (info.playerState === 1 && savedAt.current) addWatch(video.channel, Math.min(6, (Date.now() - savedAt.current) / 1000))
           savedAt.current = Date.now()
           saveProgress(video.id, L.time, L.duration)
         }
