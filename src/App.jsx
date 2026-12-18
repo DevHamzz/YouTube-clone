@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar'
 import BottomNav from './components/BottomNav'
 import Home from './pages/Home'
 import Watch from './pages/Watch'
+const Activity = lazy(() => import('./pages/Activity'))
 const Uploads = lazy(() => import('./pages/Uploads'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Results = lazy(() => import('./pages/Results'))
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="/watch-later" element={<LibraryList kind="watch-later" />} />
           <Route path="/liked" element={<LibraryList kind="liked" />} />
           <Route path="/playlist/:id" element={<Playlist />} />
+          <Route path="/activity" element={<Activity />} />
           <Route path="/uploads" element={<Uploads />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/trending" element={<Trending />} />

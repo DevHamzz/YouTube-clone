@@ -4,6 +4,7 @@ import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, 
 import Player from '../components/Player'
 import YouTubePlayer from '../components/YouTubePlayer'
 import { useShare } from '../components/ShareDialog'
+import SleepTimer from '../components/SleepTimer'
 import { isLocalId, useLocalVideo } from '../utils/localVideos'
 import { getProgress, ratio } from '../utils/progress'
 import Comments from '../components/Comments'
@@ -344,6 +345,7 @@ export default function Watch() {
               <button type="button" className="keycap keycap--paper" aria-pressed={saved} onClick={() => openSave(video)}>
                 <Bookmark size={18} /> <span>{saved ? 'Saved' : 'Save'}</span>
               </button>
+              <SleepTimer />
               <button
                 type="button"
                 className="keycap keycap--paper watch__dl"

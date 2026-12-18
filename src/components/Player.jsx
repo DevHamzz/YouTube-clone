@@ -7,6 +7,7 @@ import Knob from './Knob'
 import Thumbnail from './Thumbnail'
 import { formatDuration } from '../utils/format'
 import { saveProgress } from '../utils/progress'
+import { addWatch } from '../utils/activity'
 import { useStore } from '../store/StoreContext'
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -232,6 +233,7 @@ export default function Player({ video, theater, onTheater, onEnded, autoplay, s
             const v = e.currentTarget
             setCur(v.currentTime)
             if (!video.live && Date.now() - lastSave.current > 5000) {
+              if (lastSave.current && !v.paused) addWatch(video.channel, Math.min(6, (Date.now() - lastSave.current) / 1000))
               lastSave.current = Date.now()
               saveProgress(video.id, v.currentTime, v.duration)
             }

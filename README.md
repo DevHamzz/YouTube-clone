@@ -219,3 +219,7 @@ To reset local data (cache, quota counter, history…), clear this site's storag
 - **Share at a time** – the Share dialog has "Start at 2:35"; links look like `/watch?v=ID&t=155`.
 - **Channel pages** – Home, Videos (Latest / Popular – Popular asks YouTube for the most-viewed, ~100 quota units, cached), Shorts, Playlists (opens on YouTube) and About.
 - **Not interested** teaches the feed: the video is hidden and its channel and title topics are ranked lower. Press `/` or `Ctrl+K` to search.
+- **Your videos** (`/uploads`) – add your own video files (kept in the browser's IndexedDB, never uploaded), play, rename, download and delete them. The Download button on YouTube videos opens them on YouTube instead (YouTube's terms don't allow downloading its videos).
+- **Your activity** (`/activity`) – watch time for the last 7 days, all-time total and most-watched channels, calculated on-device.
+- **Sleep timer** on the watch page pauses playback after 15–60 minutes.
+- **Backup / restore** (Settings → Your data) exports subscriptions, playlists, history, preferences and progress to one JSON file and restores it on any device.
