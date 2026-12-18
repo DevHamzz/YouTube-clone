@@ -1,0 +1,16 @@
+# NeuTube — https://devhamz-youtube.vercel.app/
+User-agent: *
+Allow: /
+# Personal pages: nothing for search engines to index
+Disallow: /library
+Disallow: /history
+Disallow: /watch-later
+Disallow: /liked
+Disallow: /playlist/
+Disallow: /uploads
+Disallow: /activity
+Disallow: /settings
+Disallow: /subscriptions
+Disallow: /results
+
+Sitemap: https://devhamz-youtube.vercel.app/sitemap.xml

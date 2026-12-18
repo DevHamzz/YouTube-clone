@@ -15,6 +15,7 @@ import { useStore } from '../store/StoreContext'
 import { useToast } from '../store/ToastContext'
 import { blurb, compact, subsLabel } from '../utils/format'
 import { useDocumentTitle } from '../utils/hooks'
+import { useChannelSeo } from '../utils/seo'
 
 const TABS = ['Home', 'Videos', 'Shorts', 'Playlists', 'About']
 const SORTS = ['Latest', 'Popular']
@@ -55,6 +56,7 @@ export default function Channel() {
   }, [id, apiReady])
   useTabReset(id, setTab)
   useDocumentTitle(ch?.name)
+  useChannelSeo(ch)
 
   const uploads = usePaged((token) => fetchUploads(uploadsId(id), token), [id, apiReady], apiReady && status !== 'missing')
 
