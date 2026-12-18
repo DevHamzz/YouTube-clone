@@ -4,6 +4,7 @@ import { BellRing, Bookmark, Download, FileText, ListVideo, Share2, ThumbsDown, 
 import Player from '../components/Player'
 import YouTubePlayer from '../components/YouTubePlayer'
 import { useShare } from '../components/ShareDialog'
+import { isLocalId, useLocalVideo } from '../utils/localVideos'
 import { getProgress, ratio } from '../utils/progress'
 import Comments from '../components/Comments'
 import Avatar, { Verified } from '../components/Avatar'
@@ -209,7 +210,9 @@ export default function Watch() {
   // The queue plays after the current playlist (or instead of "Up next" when there's no playlist).
   const queueNext = (state.queue || []).find((q) => q !== id) || null
   const goNext = () => (nextId ? goTo(nextId) : queueNext ? nav(`/watch?v=${queueNext}`) : null)
-  const { video, loading } = useVideo(id)
+  const remote = useVideo(id)
+  const local = useLocalVideo(id)
+  const { video, loading } = isLocalId(id) ? local : remote
   const ch = video ? getChannel(video.channel) : null
   // Where to start: an explicit ?t= link wins, otherwise pick up where you left off.
   const tParam = params.get('t')
@@ -333,9 +336,11 @@ export default function Watch() {
                 </button>
               </div>
 
-              <button type="button" className="keycap keycap--paper" onClick={share}>
-                <Share2 size={18} /> <span>Share</span>
-              </button>
+              {!video.local && (
+                <button type="button" className="keycap keycap--paper" onClick={share}>
+                  <Share2 size={18} /> <span>Share</span>
+                </button>
+              )}
               <button type="button" className="keycap keycap--paper" aria-pressed={saved} onClick={() => openSave(video)}>
                 <Bookmark size={18} /> <span>{saved ? 'Saved' : 'Save'}</span>
               </button>
@@ -344,11 +349,12 @@ export default function Watch() {
                 className="keycap keycap--paper watch__dl"
                 onClick={async () => {
                   if (video.yt) {
-                    toast('YouTube videos can’t be downloaded here — YouTube only allows offline saving in its own app. Use Save for later instead.')
+                    window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`, '_blank', 'noopener')
+                    toast('Opened on YouTube — it only allows offline saving in its own app (Premium).')
                     return
                   }
                   toast('Starting download…')
-                  const name = `${video.title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'video'}.mp4`
+                  const name = video.filename || `${video.title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'video'}.mp4`
                   toast((await downloadFile(video.src, name)) ? 'Saved to your downloads' : 'Could not download this video')
                 }}
               >
