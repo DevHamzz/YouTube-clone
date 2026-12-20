@@ -251,9 +251,9 @@ To reset local data (cache, quota counter, history…), clear this site's storag
 - Likes, subscriptions and comments you post are stored locally, not on YouTube. Writing to YouTube would need OAuth.
 - YouTube's embed always shows its own title bar, logo and pause overlay; hiding them would break YouTube's branding rules. Video quality is chosen by YouTube.
 - Transcripts and caption text need OAuth, so NeuTube shows the description's timestamped outline instead.
-- Demo-catalogue videos stream open-licence sample clips (Blender Foundation films) as stand-ins.
+- Demo-catalogue videos play short original sample clips shipped in `public/demo`, so demo mode works offline.
 - Use of YouTube data is subject to the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service).
 
 ## Credits
 
-Icons by [Lucide](https://lucide.dev). Fonts: Space Grotesk and Inter. Demo clips by the Blender Foundation.
+Icons by [Lucide](https://lucide.dev). Fonts: Space Grotesk and Inter.

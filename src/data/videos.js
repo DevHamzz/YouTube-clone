@@ -1,18 +1,9 @@
 import { hash } from '../utils/random'
 import { channelMap } from './channels'
 
-// Open-licence demo clips (Blender Foundation / Google sample bucket) used as stand-in streams.
-const BASE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/'
-const SAMPLES = [
-  'BigBuckBunny.mp4',
-  'ElephantsDream.mp4',
-  'Sintel.mp4',
-  'TearsOfSteel.mp4',
-  'ForBiggerBlazes.mp4',
-  'ForBiggerJoyrides.mp4',
-  'ForBiggerFun.mp4',
-  'ForBiggerEscapes.mp4',
-].map((f) => BASE + f)
+// Short original sample clips shipped with the app (public/demo), so demo playback never
+// depends on an outside server.
+const SAMPLES = Array.from({ length: 8 }, (_, i) => `/demo/clip-${i + 1}.mp4`)
 
 // [id, title, channel, views, daysAgo, durationSec, tags, options]
 const rows = [

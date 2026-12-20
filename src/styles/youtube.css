@@ -325,3 +325,17 @@
   .channel__head { gap: 14px; margin: 18px 0 16px; }
   .channel__avatar .avatar { width: 84px !important; height: 84px !important; font-size: 28px !important; border-width: 3px; }
 }
+
+/* ── phone polish round 2 ── */
+@media (max-width: 760px) {
+  /* 2-up shelves: drop the round avatar so titles and channel names get the full width */
+  .vgrid--shelf .vmeta__avatar { display: none; }
+  /* channel tabs scroll sideways: fade the edge so it's clear there is more */
+  .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  /* bigger touch targets */
+  .deck__seek { height: 30px; margin: 2px 0 10px; }
+  .deck__seek::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+  .watch__tags a, .rich a, .hashtag { display: inline-block; padding: 6px 4px; }
+  .switch { position: relative; }
+  .switch::after { content: ''; position: absolute; inset: -8px -6px; }
+}
