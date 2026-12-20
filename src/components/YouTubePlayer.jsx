@@ -50,7 +50,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   endedCb.current = onEnded
   const hover = useRef(false)
   const live = useRef({ time: 0, duration: video.duration || 0, rate: 1, volume: 100, muted: false, playing: false })
-  const [view, setView] = useState({ sec: 0, dur: video.duration || 0, rate: 1, playing: false, vol: 100, muted: false })
+  const [view, setView] = useState({ sec: 0, pos: 0, dur: video.duration || 0, rate: 1, playing: false, vol: 100, muted: false })
   const [help, setHelp] = useState(false)
   const [err, setErr] = useState(null) // YouTube error code (101/150 = embedding disabled, 100 = unavailable)
   const [pip, setPip] = useState(false)
@@ -108,6 +108,20 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
     [video.id, video.live],
   )
 
+  // YouTube reports the time only every so often; glide between reports so the bar and the
+  // read-out move smoothly at the real playback speed instead of jumping.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const L = live.current
+      if (!L.playing || !L.at) return
+      const max = L.duration || Infinity
+      const pos = Math.min(max, L.time + ((performance.now() - L.at) / 1000) * (L.rate || 1))
+      const q = Math.round(pos * 4) / 4
+      setView((v) => (v.pos === q ? v : { ...v, pos: q, sec: Math.floor(q) }))
+    }, 250)
+    return () => clearInterval(t)
+  }, [])
+
   useEffect(() => {
     const onMessage = (e) => {
       if (e.source !== frame.current?.contentWindow) return
@@ -123,7 +137,10 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
       if (d?.event === 'onError' && typeof info === 'number') setErr(info)
       if (d?.event === 'infoDelivery' && info && typeof info === 'object') {
         const L = live.current
-        if (typeof info.currentTime === 'number') L.time = info.currentTime
+        if (typeof info.currentTime === 'number') {
+          L.time = info.currentTime
+          L.at = performance.now() // when the player last told us the time (used to glide between updates)
+        }
         if (typeof info.duration === 'number' && info.duration > 0) L.duration = info.duration
         if (typeof info.playbackRate === 'number') L.rate = info.playbackRate
         if (typeof info.volume === 'number') L.volume = info.volume
@@ -147,9 +164,9 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         // re-render at most once per second (or when speed / play state change)
         setView((v) => {
           const sec = Math.floor(L.time)
-          return v.sec === sec && v.rate === L.rate && v.playing === L.playing && v.dur === L.duration && v.vol === L.volume && v.muted === L.muted
+          return v.sec === sec && v.pos === L.time && v.rate === L.rate && v.playing === L.playing && v.dur === L.duration && v.vol === L.volume && v.muted === L.muted
             ? v
-            : { sec, dur: L.duration, rate: L.rate, playing: L.playing, vol: L.volume, muted: L.muted }
+            : { sec, pos: L.time, dur: L.duration, rate: L.rate, playing: L.playing, vol: L.volume, muted: L.muted }
         })
       }
       const state = d?.event === 'onStateChange' ? info : d?.event === 'infoDelivery' ? info?.playerState : undefined
@@ -171,7 +188,8 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
       const to = clamp(t, 0, L.duration || t)
       cmd('seekTo', [to, true])
       L.time = to
-      setView((v) => ({ ...v, sec: Math.floor(to) }))
+      L.at = performance.now()
+      setView((v) => ({ ...v, sec: Math.floor(to), pos: to }))
     },
     [cmd],
   )
@@ -390,11 +408,11 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
               className="deck__seek"
               min={0}
               max={Math.max(1, Math.floor(dur))}
-              step={1}
-              value={Math.min(scrub ?? view.sec, Math.max(1, Math.floor(dur)))}
+              step={0.25}
+              value={Math.min(scrub ?? view.pos, Math.max(1, Math.floor(dur)))}
               aria-label="Seek"
-              aria-valuetext={`${formatDuration(scrub ?? view.sec)} of ${formatDuration(dur)}`}
-              style={{ '--pct': `${Math.min(100, ((scrub ?? view.sec) / Math.max(1, dur)) * 100)}%` }}
+              aria-valuetext={`${formatDuration(Math.floor(scrub ?? view.pos))} of ${formatDuration(dur)}`}
+              style={{ '--pct': `${Math.min(100, ((scrub ?? view.pos) / Math.max(1, dur)) * 100)}%` }}
               onChange={(e) => setScrub(Number(e.target.value))}
               onPointerUp={() => scrub != null && (seek(scrub), setScrub(null))}
               onKeyUp={() => scrub != null && (seek(scrub), setScrub(null))}
