@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Captions, ExternalLink, Keyboard, Maximize, Minimize, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
+import Knob from './Knob'
 import { saveProgress } from '../utils/progress'
 import { addWatch } from '../utils/activity'
 import { useStore } from '../store/StoreContext'
@@ -444,17 +445,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
               <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label={view.muted || view.vol === 0 ? 'Unmute' : 'Mute'} onClick={mute}>
                 {view.muted || view.vol === 0 ? <VolumeX size={18} /> : view.vol < 50 ? <Volume1 size={18} /> : <Volume2 size={18} />}
               </button>
-              <input
-                type="range"
-                className="deck__volrange"
-                min={0}
-                max={100}
-                step={5}
-                value={view.muted ? 0 : view.vol}
-                aria-label="Volume"
-                style={{ '--pct': `${view.muted ? 0 : view.vol}%` }}
-                onChange={(e) => setVol(Number(e.target.value))}
-              />
+              <Knob value={view.muted ? 0 : view.vol / 100} onChange={(v) => setVol(Math.round(v * 20) * 5)} label="Volume" />
             </span>
             <span className="deck__spacer" />
             <a
