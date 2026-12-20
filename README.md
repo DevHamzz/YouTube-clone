@@ -46,6 +46,8 @@ NeuTube began as a plain HTML/CSS/JS exercise ([DevHamzz/YouTube-clone](https://
 | <img src="docs/screenshots/settings.png" alt="Settings page" width="460" /> | <img src="docs/screenshots/night.png" alt="Night mode home feed" width="460" /> |
 | Playback, region, theme, backup and restore | Deep-navy theme with the same tactile controls |
 
+> The screenshots here use the built-in demo catalogue. To refresh them with **real YouTube videos** from your own deployed site, run `npm i -D playwright && npx playwright install chromium`, then `npm run screenshots` (optionally `npm run screenshots -- http://localhost:5173`). It rewrites every image in `docs/screenshots/`.
+
 ### On phones
 
 Checked from 320 px phones up to desktop: collapsible search, full-screen Shorts, bottom navigation, sheet-style popovers and compact list rows.
