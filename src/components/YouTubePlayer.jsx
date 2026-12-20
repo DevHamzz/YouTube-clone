@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Captions, ExternalLink, Keyboard, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw } from 'lucide-react'
+import { Captions, ExternalLink, Keyboard, Maximize, Minimize, Pause, PictureInPicture2, Play, RectangleHorizontal, RotateCcw, RotateCw, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { playerBus } from '../player/bus'
 import { formatDuration } from '../utils/format'
 import { saveProgress } from '../utils/progress'
@@ -35,6 +35,13 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   const prefs = state.prefs || {}
   const savedAt = useRef(0)
   const speedSet = useRef(false)
+  const [scrub, setScrub] = useState(null)
+  const [isFs, setIsFs] = useState(false)
+  useEffect(() => {
+    const f = () => setIsFs(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', f)
+    return () => document.removeEventListener('fullscreenchange', f)
+  }, [])
   const wantRate = useRef(null)
   const frame = useRef(null)
   const deck = useRef(null)
@@ -43,7 +50,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   endedCb.current = onEnded
   const hover = useRef(false)
   const live = useRef({ time: 0, duration: video.duration || 0, rate: 1, volume: 100, muted: false, playing: false })
-  const [view, setView] = useState({ sec: 0, dur: video.duration || 0, rate: 1, playing: false })
+  const [view, setView] = useState({ sec: 0, dur: video.duration || 0, rate: 1, playing: false, vol: 100, muted: false })
   const [help, setHelp] = useState(false)
   const [err, setErr] = useState(null) // YouTube error code (101/150 = embedding disabled, 100 = unavailable)
   const [pip, setPip] = useState(false)
@@ -58,8 +65,15 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
   // Captions are switched by reloading at the current time with cc_load_policy — the
   // IFrame API has no dependable runtime switch for them.
   const build = useCallback(
-    ({ start = 0, auto = autoplay, api = true } = {}) => {
+    ({ start = 0, auto = autoplay, api = true, native = false } = {}) => {
       const p = new URLSearchParams({ autoplay: auto ? '1' : '0', rel: '0', modestbranding: '1', playsinline: '1' })
+      // NeuTube draws its own controls, so YouTube's are switched off (the floating PiP window keeps them).
+      if (!native) {
+        p.set('controls', '0')
+        p.set('fs', '0')
+        p.set('disablekb', '1')
+        p.set('iv_load_policy', '3')
+      }
       if (api) {
         p.set('enablejsapi', '1')
         p.set('origin', window.location.origin)
@@ -133,9 +147,9 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
         // re-render at most once per second (or when speed / play state change)
         setView((v) => {
           const sec = Math.floor(L.time)
-          return v.sec === sec && v.rate === L.rate && v.playing === L.playing && v.dur === L.duration
+          return v.sec === sec && v.rate === L.rate && v.playing === L.playing && v.dur === L.duration && v.vol === L.volume && v.muted === L.muted
             ? v
-            : { sec, dur: L.duration, rate: L.rate, playing: L.playing }
+            : { sec, dur: L.duration, rate: L.rate, playing: L.playing, vol: L.volume, muted: L.muted }
         })
       }
       const state = d?.event === 'onStateChange' ? info : d?.event === 'infoDelivery' ? info?.playerState : undefined
@@ -198,19 +212,34 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
       const v = clamp(Math.round(live.current.volume + d), 0, 100)
       live.current.volume = v
       cmd('setVolume', [v])
-      if (v > 0) cmd('unMute')
+      if (v > 0) {
+        cmd('unMute')
+        live.current.muted = false
+      }
+      setView((s) => ({ ...s, vol: v, muted: live.current.muted }))
       say(`VOL ${v}%`)
     },
     [cmd, say],
+  )
+  const setVol = useCallback(
+    (v) => {
+      live.current.volume = v
+      cmd('setVolume', [v])
+      cmd(v > 0 ? 'unMute' : 'mute')
+      live.current.muted = v === 0
+      setView((s) => ({ ...s, vol: v, muted: v === 0 }))
+    },
+    [cmd],
   )
   const mute = useCallback(() => {
     const L = live.current
     cmd(L.muted ? 'unMute' : 'mute')
     L.muted = !L.muted
+    setView((s) => ({ ...s, muted: L.muted }))
     say(L.muted ? 'MUTED' : 'SOUND ON')
   }, [cmd, say])
   const fullscreen = useCallback(() => {
-    const el = frame.current
+    const el = deck.current // the whole player, so our controls stay available
     if (document.fullscreenElement) document.exitFullscreen()
     else el?.requestFullscreen?.().catch(() => {})
   }, [])
@@ -230,7 +259,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
       const w = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 })
       w.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
       const f = w.document.createElement('iframe')
-      f.src = build({ start: Math.floor(live.current.time), auto: true, api: false })
+      f.src = build({ start: Math.floor(live.current.time), auto: true, api: false, native: true })
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
       f.style.cssText = 'border:0;width:100vw;height:100vh'
       w.document.body.append(f)
@@ -318,6 +347,15 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />
+        {!mini && err == null && !pip && (
+          <button
+            type="button"
+            className="deck__tap"
+            aria-label={view.playing ? 'Pause video' : 'Play video'}
+            onClick={toggle}
+            onDoubleClick={fullscreen}
+          />
+        )}
         <div className="deck__glass deck__glass--light" aria-hidden="true" />
         {video.live && <span className="deck__live">LIVE</span>}
         {flash && <div className="deck__osd" role="status">{flash}</div>}
@@ -346,6 +384,23 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
 
       {!mini && (
         <div className="deck__panel deck__panel--yt">
+          {!video.live && (
+            <input
+              type="range"
+              className="deck__seek"
+              min={0}
+              max={Math.max(1, Math.floor(dur))}
+              step={1}
+              value={Math.min(scrub ?? view.sec, Math.max(1, Math.floor(dur)))}
+              aria-label="Seek"
+              aria-valuetext={`${formatDuration(scrub ?? view.sec)} of ${formatDuration(dur)}`}
+              style={{ '--pct': `${Math.min(100, ((scrub ?? view.sec) / Math.max(1, dur)) * 100)}%` }}
+              onChange={(e) => setScrub(Number(e.target.value))}
+              onPointerUp={() => scrub != null && (seek(scrub), setScrub(null))}
+              onKeyUp={() => scrub != null && (seek(scrub), setScrub(null))}
+              onBlur={() => scrub != null && (seek(scrub), setScrub(null))}
+            />
+          )}
           <div className="deck__row">
             <button type="button" className="keycap keycap--black keycap--sm keycap--icon" aria-label="Back 10 seconds" disabled={video.live} onClick={() => skip(-10)}>
               <RotateCcw size={17} />
@@ -367,6 +422,22 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
                 {RATES.map((r) => <option key={r} value={r}>{r === 1 ? 'Normal' : `${r}×`}</option>)}
               </select>
             </label>
+            <span className="deck__vol">
+              <button type="button" className="keycap keycap--paper keycap--sm keycap--icon" aria-label={view.muted || view.vol === 0 ? 'Unmute' : 'Mute'} onClick={mute}>
+                {view.muted || view.vol === 0 ? <VolumeX size={18} /> : view.vol < 50 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+              </button>
+              <input
+                type="range"
+                className="deck__volrange"
+                min={0}
+                max={100}
+                step={5}
+                value={view.muted ? 0 : view.vol}
+                aria-label="Volume"
+                style={{ '--pct': `${view.muted ? 0 : view.vol}%` }}
+                onChange={(e) => setVol(Number(e.target.value))}
+              />
+            </span>
             <span className="deck__spacer" />
             <a
               className="keycap keycap--yellow keycap--sm"
@@ -396,6 +467,9 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
             >
               <RectangleHorizontal size={18} />
             </button>
+            <button type="button" className="keycap keycap--black keycap--sm keycap--icon" aria-label="Full screen" onClick={fullscreen}>
+              {isFs ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
           </div>
           {help && (
             <dl className="shortcuts" aria-label="Keyboard shortcuts">
@@ -405,7 +479,7 @@ export default function YouTubePlayer({ video, theater, onTheater, onEnded, auto
                   <dd>{d}</dd>
                 </div>
               ))}
-              <p className="shortcuts__note">Click outside the video first — while the video itself has focus, YouTube’s own player handles the keys. Quality is chosen automatically by YouTube.</p>
+              <p className="shortcuts__note">Quality is chosen automatically by YouTube.</p>
             </dl>
           )}
         </div>

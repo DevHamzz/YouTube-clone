@@ -287,3 +287,25 @@
 .sleeptimer { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .sleeptimer select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 @media (max-width: 760px) { .sleeptimer__txt { display: none; } .sleeptimer { width: 44px; padding: 0; justify-content: center; } }
+
+/* ── our own controls replace YouTube's ── */
+.deck__tap { position: absolute; inset: 0; z-index: 2; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.deck__tap:focus-visible { outline: 4px solid #E3A400; outline-offset: -4px; }
+.deck__osd, .deck__glass { pointer-events: none; }
+.deck__seek, .deck__volrange { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer; margin: 0; }
+.deck__seek { display: block; width: 100%; margin: 4px 0 12px; }
+.deck__seek::-webkit-slider-runnable-track, .deck__volrange::-webkit-slider-runnable-track { height: 12px; border: 3px solid #0B0B10; border-radius: 8px; background: linear-gradient(90deg, #B3171F var(--pct, 0%), #FFF6E0 var(--pct, 0%)); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.deck__seek::-moz-range-track, .deck__volrange::-moz-range-track { height: 8px; border: 3px solid #0B0B10; border-radius: 8px; background: #FFF6E0; }
+.deck__seek::-moz-range-progress, .deck__volrange::-moz-range-progress { height: 8px; border-radius: 6px; background: #B3171F; }
+.deck__seek::-webkit-slider-thumb, .deck__volrange::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid #0B0B10; border-radius: 50%; background: #E3A400; box-shadow: 2px 2px 0 #0B0B10; }
+.deck__seek::-moz-range-thumb, .deck__volrange::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid #0B0B10; border-radius: 50%; background: #E3A400; box-shadow: 2px 2px 0 #0B0B10; }
+.deck__seek:focus-visible, .deck__volrange:focus-visible { outline: 3px solid #12388F; outline-offset: 3px; border-radius: 8px; }
+.deck__vol { display: inline-flex; align-items: center; gap: 8px; }
+.deck__volrange { width: 84px; }
+@media (max-width: 760px) { .deck__volrange { display: none; } }
+.deck--yt:fullscreen { display: flex; flex-direction: column; background: #0B0B10; padding: 0; border: 0; border-radius: 0; }
+.deck--yt:fullscreen .deck__screen { flex: 1; aspect-ratio: auto; min-height: 0; border-radius: 0; }
+.deck--yt:fullscreen .deck__panel { flex: none; padding: 10px 14px; }
+
+/* narrow phones: let the channel row wrap instead of pushing the page wider */
+.owner { flex-wrap: wrap; min-width: 0; max-width: 100%; }
