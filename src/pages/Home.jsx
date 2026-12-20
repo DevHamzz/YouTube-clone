@@ -54,7 +54,7 @@ export default function Home() {
         .sort((a, b) => b[1].at - a[1].at)
         .map(([id]) => getVideo(id))
         .filter(Boolean)
-        .slice(0, 6),
+        .slice(0, 3),
     [prog, state.hidden],
   )
 
@@ -126,7 +126,7 @@ export default function Home() {
       {chip === 'All' && resume.length > 0 && (
         <section className="shelf" aria-label="Continue watching">
           <div className="shelf__head"><h2 className="sect__title">Continue watching</h2></div>
-          <div className="vgrid vgrid--shelf">
+          <div className="vgrid">
             {resume.map((v) => <VideoCard key={v.id} video={v} />)}
           </div>
         </section>

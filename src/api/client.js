@@ -78,32 +78,35 @@ export function describeProblem({ hasKey, keyState = 'missing', blocked, error }
   if (!hasKey) {
     if (keyState === 'malformed') {
       return {
-        title: 'Demo mode — API key looks wrong',
-        text: 'VITE_YOUTUBE_API_KEY is set but is not shaped like a Google API key (it should start with “AIza”). Remove any spaces or quotes, then rebuild or redeploy.',
+        title: 'Demo mode',
+        text: 'Live YouTube data isn’t connected right now, so you’re seeing sample videos.',
+        hint: 'Site owner: VITE_YOUTUBE_API_KEY is set but is not shaped like a Google API key (it should start with “AIza”). Remove any spaces or quotes, then rebuild or redeploy.',
       }
     }
     return {
       title: 'Demo mode',
-      text: import.meta.env.PROD
-        ? 'This build has no YouTube API key. Set VITE_YOUTUBE_API_KEY in your host’s environment variables for the environment being deployed, then redeploy.'
+      text: 'Live YouTube data isn’t connected right now, so you’re seeing sample videos.',
+      hint: import.meta.env.PROD
+        ? 'Site owner: set VITE_YOUTUBE_API_KEY in your host’s environment variables for the environment being deployed, then redeploy.'
         : 'Add your key as VITE_YOUTUBE_API_KEY in .env and restart the dev server to load real YouTube videos.',
     }
   }
   if (blocked || error?.reason === 'quotaExceeded' || error?.reason === 'dailyLimitExceeded') {
     return {
-      title: 'Daily YouTube quota used up',
-      text: 'Showing the demo catalogue. Google resets the quota at midnight Pacific Time.',
+      title: 'Showing sample videos',
+      text: 'The daily limit for live YouTube data has been reached. It resets at midnight Pacific Time.',
     }
   }
   if (!error) return null
   if (/key|referer|referrer|accessNotConfigured|SERVICE_DISABLED/i.test(error.reason)) {
     return {
-      title: 'YouTube rejected the API key',
-      text: `(${error.reason}) Check that YouTube Data API v3 is enabled and the key's restrictions allow this site.`,
+      title: 'Showing sample videos',
+      text: 'Live YouTube data isn’t available right now.',
+      hint: `Site owner: YouTube rejected the API key (${error.reason}). Check that YouTube Data API v3 is enabled and the key's restrictions allow this site.`,
     }
   }
   if (error.reason === 'network') {
-    return { title: "Couldn't reach YouTube", text: 'Check your connection. Showing demo content for now.' }
+    return { title: "Couldn't reach YouTube", text: 'Check your connection. Showing sample videos for now.' }
   }
-  return { title: 'YouTube request failed', text: `${error.message} Showing demo content instead.` }
+  return { title: 'Showing sample videos', text: 'Live YouTube data isn’t available right now.', hint: `YouTube request failed: ${error.message}` }
 }

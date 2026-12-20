@@ -102,7 +102,7 @@ export default function Channel() {
   const totalViews = ch.viewCount ?? vids.reduce((n, v) => n + v.views, 0)
   const featured = [...vids].sort((a, b) => a.days - b.days)[0]
   const videoCount = ch.videoCount ?? vids.length
-  const stats = [ch.handle, subsLabel(ch, subbed ? 1 : 0), `${compact(videoCount)} videos`].filter(Boolean).join(' • ')
+  const stats = [ch.handle, subsLabel(ch, subbed ? 1 : 0), `${compact(videoCount)} ${videoCount === 1 ? 'video' : 'videos'}`].filter(Boolean).join(' • ')
 
   return (
     <div className="channel">
@@ -212,7 +212,7 @@ export default function Channel() {
                 <a href={`https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`} target="_blank" rel="noopener noreferrer" className="plgrid__link">
                   <span className="vthumb">
                     {p.thumb ? <img src={p.thumb} alt="" loading="lazy" /> : <ListVideo size={40} />}
-                    <span className="badge badge--time">{p.count} videos</span>
+                    <span className="badge badge--time">{p.count} {p.count === 1 ? 'video' : 'videos'}</span>
                   </span>
                   <strong className="clamp-2">{p.title}</strong>
                   <small>Opens on YouTube</small>
@@ -233,7 +233,7 @@ export default function Channel() {
             {ch.joined !== '' && <li><Calendar size={18} /> Joined {ch.joined}</li>}
             <li><Users size={18} /> {subsLabel(ch)}</li>
             <li><Eye size={18} /> {compact(totalViews)} total views</li>
-            <li><Film size={18} /> {compact(videoCount)} videos</li>
+            <li><Film size={18} /> {compact(videoCount)} {videoCount === 1 ? 'video' : 'videos'}</li>
           </ul>
         </section>
       )}
